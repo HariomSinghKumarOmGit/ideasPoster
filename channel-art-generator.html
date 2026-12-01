@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Unfiltered Desk — Logo &amp; Banner Exporter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #11151e;
+      --surface-elevated: #171d29;
+      --border: #232b3b;
+      --border-strong: #323d52;
+      --text: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --crimson: #e11d48;
+      --crimson-hover: #be123c;
+      --emerald: #10b981;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --dur-press: 140ms;
+      --dur-ui: 200ms;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 32px 24px 48px;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(225, 29, 72, 0.08), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      max-width: 1120px;
+      margin-inline: auto;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--crimson), #9f1239);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .dim-pill {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-desc {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .canvas-stage {
+      background: #06070a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #000;
+    }
+
+    .logo-preview {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--crimson);
+      color: #fff;
+      border: 1px solid transparent;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background-color var(--dur-ui) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      button:hover {
+        background: var(--crimson-hover);
+      }
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:focus-visible,
+    input[type="checkbox"]:focus-visible {
+      outline: 2px solid var(--crimson);
+      outline-offset: 2px;
+    }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color var(--dur-ui) var(--ease-out);
+    }
+
+    .toggle-chip:hover {
+      border-color: var(--border-strong);
+    }
+
+    .toggle-chip input[type="checkbox"] {
+      accent-color: var(--emerald);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+      button:active {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div>
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true">UD</span>
+        <h1>The Unfiltered Desk — Channel Art Exporter</h1>
+      </div>
+      <p class="subtitle">Download pixel-exact YouTube Profile Picture (800×800) and Channel Banner (2560×1440).</p>
+    </div>
+    <span class="dim-pill">PNG • sRGB</span>
+  </header>
+
+  <section class="card">
+    <div class="row">
+      <div>
+        <div class="card-title">
+          <span>1. Profile Picture</span>
+          <span class="dim-pill">800 × 800 px</span>
+        </div>
+        <p class="card-desc">Previewed with circular crop so it stays crisp even at small mobile avatar sizes.</p>
+      </div>
+      <button type="button" onclick="downloadCanvas('logoCanvas', 'the-unfiltered-desk-logo-800x800.png')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>Download 800×800 PNG</span>
+      </button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="logoCanvas" class="logo-preview" width="800" height="800"></canvas>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <div>
+        <div class="card-title">
+          <span>2. YouTube Banner</span>
+          <span class="dim-pill">2560 × 1440 px</span>
+        </div>
+        <p class="card-desc">Typography is centered inside YouTube's 1546 × 423 safe zone so it never crops on mobile.</p>
+      </div>
+      <div class="actions">
+        <label class="toggle-chip">
+          <input type="checkbox" id="safeZoneToggle" onchange="drawBanner()" />
+          <span>Show Safe-Zone Guide</span>
+        </label>
+        <button type="button" onclick="downloadCanvas('bannerCanvas', 'the-unfiltered-desk-banner-2560x1440.png')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Download 2560×1440 PNG</span>
+        </button>
+      </div>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="bannerCanvas" width="2560" height="1440"></canvas>
+    </div>
+  </section>
+
+  <script>
+    function drawLogo() {
+      const c = document.getElementById("logoCanvas");
+      const ctx = c.getContext("2d");
+      const S = 800;
+
+      // Dark studio radial bg
+      const bg = ctx.createRadialGradient(400, 360, 40, 400, 400, 420);
+      bg.addColorStop(0, "#1c1f2b");
+      bg.addColorStop(1, "#090b10");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, S, S);
+
+      // Outer crimson + gold ring
+      ctx.lineWidth = 22;
+      const ringGrad = ctx.createLinearGradient(0, 0, S, S);
+      ringGrad.addColorStop(0, "#e11d48");
+      ringGrad.addColorStop(0.5, "#f59e0b");
+      ringGrad.addColorStop(1, "#e11d48");
+      ctx.strokeStyle = ringGrad;
+      ctx.beginPath();
+      ctx.arc(400, 400, 355, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle desk bar
+      ctx.fillStyle = "#e11d48";
+      ctx.fillRect(210, 520, 380, 12);
+
+      // Bold Monogram "UD"
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 260px Impact, 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("UD", 400, 365);
+
+      // Subtitle
+      ctx.fillStyle = "#facc15";
+      ctx.font = "800 42px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      ctx.fillText("UNFILTERED DESK", 400, 585);
+    }
+
+    function drawBanner() {
+      const c = document.getElementById("bannerCanvas");
+      const ctx = c.getContext("2d");
+      const W = 2560, H = 1440;
+
+      // Studio background
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "#090b10");
+      bg.addColorStop(0.5, "#151924");
+      bg.addColorStop(1, "#090b10");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Crimson & Gold atmospheric glows
+      const g1 = ctx.createRadialGradient(850, 720, 40, 850, 720, 620);
+      g1.addColorStop(0, "rgba(225, 29, 72, 0.28)");
+      g1.addColorStop(1, "transparent");
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, W, H);
+
+      const g2 = ctx.createRadialGradient(1710, 720, 40, 1710, 720, 620);
+      g2.addColorStop(0, "rgba(245, 158, 11, 0.20)");
+      g2.addColorStop(1, "transparent");
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle grid
+      ctx.strokeStyle = "rgba(255,255,255,0.03)";
+      ctx.lineWidth = 2;
+      for (let x = 0; x < W; x += 80) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += 80) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      // Center accent bar
+      ctx.fillStyle = "#e11d48";
+      ctx.fillRect(W / 2 - 120, 575, 240, 8);
+
+      // Main Title inside 1546x423 safe zone
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 118px Impact, 'Arial Black', sans-serif";
+      ctx.fillText("THE UNFILTERED DESK", W / 2, 685);
+
+      // Tagline
+      ctx.fillStyle = "#facc15";
+      ctx.font = "800 36px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      ctx.fillText("POLITICS   •   FINANCE   •   LIVE Q&A   •   PODCASTS", W / 2, 795);
+
+      // Sub-line
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = "700 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      ctx.fillText("DAILY CLIPS & UNFILTERED CONVERSATIONS", W / 2, 855);
+
+      // Optional Safe-Zone Guide (1546 x 423 centered)
+      if (document.getElementById("safeZoneToggle").checked) {
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([14, 10]);
+        ctx.strokeRect((W - 1546) / 2, (H - 423) / 2, 1546, 423);
+        ctx.setLineDash([]);
+      }
+    }
+
+    function downloadCanvas(id, filename) {
+      const link = document.createElement("a");
+      link.download = filename;
+      link.href = document.getElementById(id).toDataURL("image/png");
+      link.click();
+    }
+
+    drawLogo();
+    drawBanner();
+  </script>
+</body>
+</html>

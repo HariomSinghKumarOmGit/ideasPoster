@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+logs/
+yt-studio-bot/profiles/
+yt-studio-bot/videos/
+yt-auto-uploader/videos_to_upload/

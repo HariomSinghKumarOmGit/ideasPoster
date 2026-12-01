@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Unfiltered Desk — Custom Thumbnail Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --stage-bg: #06070a;
+      --surface: #11151e;
+      --surface-elevated: #171d29;
+      --surface-input: #0b0e15;
+      --border: #232b3b;
+      --border-strong: #323d52;
+      --text: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --crimson: #e11d48;
+      --crimson-hover: #be123c;
+      --emerald: #10b981;
+      --gold: #f59e0b;
+      --yellow: #facc15;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --dur-press: 140ms;
+      --dur-ui: 200ms;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (max-width: 960px) {
+      body { grid-template-columns: 1fr; }
+    }
+
+    /* Sidebar Control Rail */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    @media (max-width: 960px) {
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--crimson), #9f1239);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    label, .group-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .value-readout {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      transition: border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out);
+    }
+
+    input[type="text"]:hover {
+      border-color: var(--border-strong);
+    }
+
+    input[type="text"]:focus-visible,
+    select:focus-visible,
+    button:focus-visible,
+    input[type="range"]:focus-visible,
+    input[type="checkbox"]:focus-visible {
+      outline: 2px solid var(--crimson);
+      outline-offset: 2px;
+    }
+
+    /* Pillar Preset Grid */
+    .modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-input);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      transition: border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .mode-btn:hover {
+        border-color: var(--border-strong);
+        background: var(--surface-elevated);
+        color: var(--text);
+      }
+    }
+
+    .mode-btn:active {
+      transform: scale(0.97);
+    }
+
+    .mode-btn.active {
+      border-color: var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .pillar-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-politics { background: var(--crimson); box-shadow: 0 0 8px rgba(225, 29, 72, 0.6); }
+    .dot-finance { background: var(--emerald); box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+    .dot-podcast { background: var(--yellow); box-shadow: 0 0 8px rgba(250, 204, 21, 0.55); }
+    .dot-live { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.7); }
+
+    /* Toggles */
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toggle-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-input);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out);
+    }
+
+    .toggle-chip:hover {
+      border-color: var(--border-strong);
+    }
+
+    .toggle-chip input[type="checkbox"] {
+      accent-color: var(--crimson);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    /* File Upload & Photo Controls */
+    .photo-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .file-label {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+      background: var(--surface-input);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+
+    .file-label:hover {
+      border-color: var(--crimson);
+      color: var(--text);
+      background: var(--surface-elevated);
+    }
+
+    .file-label:active {
+      transform: scale(0.98);
+    }
+
+    input[type="file"].sr-file {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+    }
+
+    #photoControls {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--crimson);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background-color var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--crimson);
+      color: #fff;
+      width: 100%;
+      margin-top: auto;
+      box-shadow: 0 4px 16px rgba(225, 29, 72, 0.25);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-primary:hover {
+        background: var(--crimson-hover);
+      }
+    }
+
+    .btn-secondary {
+      background: var(--surface-elevated);
+      border-color: var(--border);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 12px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-secondary:hover {
+        border-color: var(--border-strong);
+        color: var(--text);
+      }
+    }
+
+    /* Preview Stage */
+    .preview-area {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(225, 29, 72, 0.08), transparent 60%),
+        var(--stage-bg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .stage-bar {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stage-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stage-pill {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .canvas-frame {
+      width: 100%;
+      max-width: 960px;
+      border-radius: 12px;
+      padding: 6px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01));
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      background: #000;
+    }
+
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .download-status {
+      font-size: 12px;
+      color: var(--emerald);
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--ease-out);
+    }
+
+    .download-status.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+      .mode-btn:active, .btn:active, .file-label:active {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title">
+        <span class="brand-mark" aria-hidden="true">UD</span>
+        <span>The Unfiltered Desk</span>
+      </div>
+      <span class="brand-badge">1280×720</span>
+    </div>
+
+    <div class="control-group">
+      <span class="group-label">Content Pillar</span>
+      <div class="modes" role="group" aria-label="Content pillar presets">
+        <button type="button" class="mode-btn active" data-mode="politics" aria-pressed="true">
+          <span class="pillar-dot dot-politics" aria-hidden="true"></span>
+          <span>Politics / Lash</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="finance" aria-pressed="false">
+          <span class="pillar-dot dot-finance" aria-hidden="true"></span>
+          <span>Finance / Money</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="podcast" aria-pressed="false">
+          <span class="pillar-dot dot-podcast" aria-hidden="true"></span>
+          <span>Podcast / Clips</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="live" aria-pressed="false">
+          <span class="pillar-dot dot-live" aria-hidden="true"></span>
+          <span>LIVE Q&amp;A</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label for="tagInput">Top Tag / Badge</label>
+      <input type="text" id="tagInput" value="POLITICS • UNFILTERED" />
+    </div>
+
+    <div class="control-group">
+      <label for="line1Input">Headline Line 1 (White)</label>
+      <input type="text" id="line1Input" value="WHO ACTUALLY" />
+    </div>
+
+    <div class="control-group">
+      <label for="line2Input">Headline Line 2 (Highlight Color)</label>
+      <input type="text" id="line2Input" value="PAYS FOR THIS?" />
+    </div>
+
+    <div class="control-group">
+      <label for="subInput">Sub-caption (Optional)</label>
+      <input type="text" id="subInput" value="THE REAL NUMBERS NOBODY SHOWS" />
+    </div>
+
+    <div class="toggle-row">
+      <label class="toggle-chip">
+        <input type="checkbox" id="liveToggle" />
+        <span>LIVE Badge</span>
+      </label>
+      <label class="toggle-chip">
+        <input type="checkbox" id="brandToggle" checked />
+        <span>Watermark</span>
+      </label>
+    </div>
+
+    <div class="control-group">
+      <span class="group-label">Subject / Guest Photo (Right Side)</span>
+      <div class="photo-upload-row">
+        <label class="file-label" for="photoInput">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span id="photoLabelText">Choose image…</span>
+        </label>
+        <input class="sr-file" type="file" id="photoInput" accept="image/*" />
+        <button type="button" class="btn btn-secondary" id="clearPhoto">Clear</button>
+      </div>
+    </div>
+
+    <div id="photoControls">
+      <div class="control-group">
+        <div class="control-header">
+          <label for="zoomRange">Photo Zoom</label>
+          <span class="value-readout" id="zoomVal">1.00×</span>
+        </div>
+        <input type="range" id="zoomRange" min="0.5" max="2.2" step="0.05" value="1.0" />
+      </div>
+      <div class="control-group">
+        <div class="control-header">
+          <label for="offsetXRange">Horizontal Offset</label>
+          <span class="value-readout" id="offsetXVal">0 px</span>
+        </div>
+        <input type="range" id="offsetXRange" min="-300" max="300" step="10" value="0" />
+      </div>
+      <div class="control-group">
+        <div class="control-header">
+          <label for="offsetYRange">Vertical Offset</label>
+          <span class="value-readout" id="offsetYVal">0 px</span>
+        </div>
+        <input type="range" id="offsetYRange" min="-250" max="250" step="10" value="0" />
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-primary" id="downloadBtn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      <span>Download 1280×720 PNG</span>
+    </button>
+  </aside>
+
+  <main class="preview-area">
+    <div class="stage-bar">
+      <div class="stage-meta">
+        <span class="stage-pill">Canvas Preview</span>
+        <span>16:9 YouTube Standard</span>
+      </div>
+      <span class="download-status" id="downloadStatus" role="status" aria-live="polite">Exported 1280×720 PNG</span>
+    </div>
+    <div class="canvas-frame">
+      <canvas id="canvas" width="1280" height="720"></canvas>
+    </div>
+    <div class="hint">Tip: Keep headlines to 3–5 words total so they stay legible on mobile feeds.</div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const PRESETS = {
+      politics: {
+        bg1: "#0B0D12",
+        bg2: "#290913",
+        accent: "#E11D48",
+        highlight: "#FACC15",
+        tag: "POLITICS • UNFILTERED",
+        line1: "WHO ACTUALLY",
+        line2: "PAYS FOR THIS?",
+        sub: "THE REAL NUMBERS NOBODY SHOWS",
+        live: false
+      },
+      finance: {
+        bg1: "#09100E",
+        bg2: "#07271C",
+        accent: "#10B981",
+        highlight: "#F59E0B",
+        tag: "FINANCE • REALITY CHECK",
+        line1: "THE BIGGEST",
+        line2: "MONEY TRAP",
+        sub: "WHAT BANKS WON'T TELL YOU",
+        live: false
+      },
+      podcast: {
+        bg1: "#0B0D12",
+        bg2: "#1E1B10",
+        accent: "#FACC15",
+        highlight: "#38BDF8",
+        tag: "PODCAST • DAILY CLIP",
+        line1: "HE SAID WHAT",
+        line2: "OUT LOUD?!",
+        sub: "THE UNFILTERED DESK CLIPS",
+        live: false
+      },
+      live: {
+        bg1: "#12080B",
+        bg2: "#3B0714",
+        accent: "#EF4444",
+        highlight: "#FACC15",
+        tag: "LIVE INTERACTION • Q&A",
+        line1: "ASK ME",
+        line2: "ANYTHING LIVE",
+        sub: "POLITICS • FINANCE • OPEN MIC",
+        live: true
+      }
+    };
+
+    let currentMode = "politics";
+    let uploadedImg = null;
+
+    const tagInput = document.getElementById("tagInput");
+    const line1Input = document.getElementById("line1Input");
+    const line2Input = document.getElementById("line2Input");
+    const subInput = document.getElementById("subInput");
+    const liveToggle = document.getElementById("liveToggle");
+    const brandToggle = document.getElementById("brandToggle");
+    const photoInput = document.getElementById("photoInput");
+    const photoLabelText = document.getElementById("photoLabelText");
+    const photoControls = document.getElementById("photoControls");
+    const zoomRange = document.getElementById("zoomRange");
+    const offsetXRange = document.getElementById("offsetXRange");
+    const offsetYRange = document.getElementById("offsetYRange");
+    const zoomVal = document.getElementById("zoomVal");
+    const offsetXVal = document.getElementById("offsetXVal");
+    const offsetYVal = document.getElementById("offsetYVal");
+    const downloadStatus = document.getElementById("downloadStatus");
+
+    function updateReadouts() {
+      zoomVal.textContent = `${parseFloat(zoomRange.value).toFixed(2)}×`;
+      offsetXVal.textContent = `${offsetXRange.value} px`;
+      offsetYVal.textContent = `${offsetYRange.value} px`;
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => {
+          b.classList.remove("active");
+          b.setAttribute("aria-pressed", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-pressed", "true");
+        currentMode = btn.dataset.mode;
+        const p = PRESETS[currentMode];
+        tagInput.value = p.tag;
+        line1Input.value = p.line1;
+        line2Input.value = p.line2;
+        subInput.value = p.sub;
+        liveToggle.checked = p.live;
+        render();
+      });
+    });
+
+    [tagInput, line1Input, line2Input, subInput, liveToggle, brandToggle, zoomRange, offsetXRange, offsetYRange]
+      .forEach(el => el.addEventListener("input", () => {
+        updateReadouts();
+        render();
+      }));
+
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      photoLabelText.textContent = file.name.length > 22 ? file.name.slice(0, 19) + "…" : file.name;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedImg = img;
+          photoControls.style.display = "flex";
+          render();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("clearPhoto").addEventListener("click", () => {
+      uploadedImg = null;
+      photoInput.value = "";
+      photoLabelText.textContent = "Choose image…";
+      photoControls.style.display = "none";
+      render();
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = `unfiltered-desk-${currentMode}-${Date.now()}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      downloadStatus.classList.add("visible");
+      clearTimeout(window._dlTimer);
+      window._dlTimer = setTimeout(() => downloadStatus.classList.remove("visible"), 2600);
+    });
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function render() {
+      const p = PRESETS[currentMode];
+      const W = 1280, H = 720;
+
+      // Background gradient
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, p.bg1);
+      grad.addColorStop(1, p.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle studio grid lines
+      ctx.strokeStyle = "rgba(255,255,255,0.035)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      // Accent glow on right
+      const glow = ctx.createRadialGradient(960, 360, 40, 960, 360, 460);
+      glow.addColorStop(0, p.accent + "55");
+      glow.addColorStop(1, "transparent");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Uploaded photo on right half
+      if (uploadedImg) {
+        ctx.save();
+        const zoom = parseFloat(zoomRange.value);
+        const ox = parseFloat(offsetXRange.value);
+        const oy = parseFloat(offsetYRange.value);
+        const scale = Math.max(660 / uploadedImg.width, 720 / uploadedImg.height) * zoom;
+        const dw = uploadedImg.width * scale;
+        const dh = uploadedImg.height * scale;
+        const dx = 940 - dw / 2 + ox;
+        const dy = 360 - dh / 2 + oy;
+
+        ctx.drawImage(uploadedImg, dx, dy, dw, dh);
+
+        // Left-to-right fade so text remains ultra readable
+        const fade = ctx.createLinearGradient(440, 0, 780, 0);
+        fade.addColorStop(0, p.bg1);
+        fade.addColorStop(1, "rgba(11,13,18,0)");
+        ctx.fillStyle = fade;
+        ctx.fillRect(440, 0, 340, H);
+        ctx.restore();
+      }
+
+      // Left accent bar
+      ctx.fillStyle = p.accent;
+      ctx.fillRect(0, 0, 18, H);
+
+      // LIVE badge
+      let topY = 74;
+      if (liveToggle.checked) {
+        ctx.fillStyle = "#EF4444";
+        roundRect(ctx, 64, topY, 132, 48, 8);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(92, topY + 24, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = "900 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.fillText("LIVE", 112, topY + 33);
+        topY += 72;
+      }
+
+      // Category Tag Pill
+      const tagText = (tagInput.value || "").toUpperCase();
+      if (tagText) {
+        ctx.font = "800 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        const tw = ctx.measureText(tagText).width;
+        ctx.fillStyle = p.accent;
+        roundRect(ctx, 64, topY, tw + 36, 46, 8);
+        ctx.fill();
+        ctx.fillStyle = currentMode === "podcast" ? "#0B0D12" : "#FFFFFF";
+        ctx.fillText(tagText, 82, topY + 31);
+        topY += 78;
+      }
+
+      // Main Headline Line 1
+      ctx.shadowColor = "rgba(0,0,0,0.75)";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 94px Impact, 'Arial Black', sans-serif";
+      ctx.fillText((line1Input.value || "").toUpperCase(), 64, topY + 76);
+
+      // Main Headline Line 2
+      ctx.fillStyle = p.highlight;
+      ctx.fillText((line2Input.value || "").toUpperCase(), 64, topY + 178);
+      ctx.shadowBlur = 0;
+
+      // Sub-caption
+      const subText = (subInput.value || "").toUpperCase();
+      if (subText) {
+        ctx.fillStyle = "#D1D5DB";
+        ctx.font = "700 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.fillText(subText, 66, topY + 236);
+      }
+
+      // Channel Watermark
+      if (brandToggle.checked) {
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.fillText("THE UNFILTERED DESK", 66, H - 42);
+      }
+    }
+
+    updateReadouts();
+    render();
+  </script>
+</body>
+</html>

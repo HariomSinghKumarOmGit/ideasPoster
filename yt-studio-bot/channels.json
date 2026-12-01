@@ -1,0 +1,80 @@
+{
+  "browser_channel": "chrome",
+  "headless": false,
+  "batch_size": 15,
+  "supported_extensions": [
+    ".mp4",
+    ".mov",
+    ".mkv",
+    ".avi",
+    ".webm",
+    ".m4v"
+  ],
+  "channels": {
+    "channel_1": {
+      "name": "Vbhaiya",
+      "video_folder": "/Users/hariomsingh/Desktop/Vbhaiya",
+      "profile_dir": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/profiles/channel_1",
+      "quantity_per_run": 75,
+      "schedule_time": "18:00",
+      "visibility": "schedule",
+      "publish_start_date": "2027-01-02",
+      "publish_slots": [
+        "15:00",
+        "18:00"
+      ],
+      "schedule_slot_index": 0,
+      "made_for_kids": false,
+      "default_description": "Subscribe for more daily Shorts.",
+      "after_upload": "delete",
+      "sort_order": "oldest_first",
+      "thumbnail_folder": ""
+    },
+    "channel_2": {
+      "name": "Gta",
+      "video_folder": "/Users/hariomsingh/Desktop/gta clip",
+      "profile_dir": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/profiles/channel_2",
+      "quantity_per_run": 75,
+      "schedule_time": "19:00",
+      "visibility": "schedule",
+      "publish_start_date": "2026-12-02",
+      "publish_slots": [
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00"
+      ],
+      "schedule_slot_index": 74,
+      "made_for_kids": false,
+      "default_description": "Subscribe for more daily Shorts.",
+      "after_upload": "delete",
+      "sort_order": "oldest_first",
+      "thumbnail_folder": ""
+    },
+    "channel_3": {
+      "name": "Podcast",
+      "video_folder": "/Users/hariomsingh/Desktop/Unfiltered daxk",
+      "profile_dir": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/profiles/channel_3",
+      "quantity_per_run": 75,
+      "schedule_time": "20:00",
+      "visibility": "schedule",
+      "publish_start_date": "2026-12-02",
+      "publish_slots": [
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00"
+      ],
+      "schedule_slot_index": 68,
+      "made_for_kids": false,
+      "default_description": "Subscribe for more daily Shorts.",
+      "after_upload": "delete",
+      "sort_order": "oldest_first",
+      "thumbnail_folder": "",
+      "date_format": "%-d %b %Y",
+      "time_format": "%H:%M"
+    }
+  }
+}

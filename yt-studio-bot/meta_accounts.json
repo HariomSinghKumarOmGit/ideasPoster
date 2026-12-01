@@ -1,0 +1,40 @@
+{
+  "browser_channel": "chrome",
+  "headless": false,
+  "batch_size": 10,
+  "supported_extensions": [
+    ".mp4",
+    ".mov",
+    ".mkv",
+    ".avi",
+    ".webm",
+    ".m4v"
+  ],
+  "accounts": {
+    "ig_1": {
+      "name": "Insta Main",
+      "meta_business_url": "https://business.facebook.com/latest/?asset_id=1366976603160169&business_id=2321980395204205",
+      "video_folder": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/videos/ig_1",
+      "thumbnail_folder": "",
+      "profile_dir": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/profiles/ig_1",
+      "post_to": "instagram",
+      "share_to_feed": true,
+      "visibility": "schedule",
+      "publish_start_date": "2026-12-02",
+      "publish_slots": [
+        "10:00",
+        "13:00",
+        "16:00",
+        "19:00",
+        "22:00"
+      ],
+      "schedule_slot_index": 0,
+      "max_days_ahead": 28,
+      "quantity_per_run": 50,
+      "schedule_time": "18:30",
+      "default_description": "",
+      "after_upload": "shared_delete",
+      "sort_order": "oldest_first"
+    }
+  }
+}

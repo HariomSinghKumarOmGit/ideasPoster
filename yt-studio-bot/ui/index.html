@@ -1,0 +1,3122 @@
+<!DOCTYPE html>
+<html lang="en" data-platform="youtube">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoHub — Uploader &amp; Idea Extractor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #020617;
+      --rail: #060a13;
+      --surface: #0b101b;
+      --card: #0e1424;
+      --surface-elevated: #151d30;
+      --surface-input: #060a12;
+      --border: #243047;
+      --border-strong: #364766;
+      --text: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --accent: #e11d48;
+      --accent-hover: #be123c;
+      --accent-soft: rgba(225, 29, 72, 0.14);
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.16);
+      --blue: #2563eb;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --dur-ui: 180ms;
+    }
+
+    html[data-platform="youtube"] {
+      --accent: #e11d48;
+      --accent-hover: #be123c;
+      --accent-soft: rgba(225, 29, 72, 0.14);
+    }
+
+    html[data-platform="instagram"] {
+      --accent: #d946ef;
+      --accent-hover: #c026d3;
+      --accent-soft: rgba(217, 70, 239, 0.14);
+    }
+
+    html[data-platform="linkedin"] {
+      --accent: #0ea5e9;
+      --accent-hover: #0284c7;
+      --accent-soft: rgba(14, 165, 233, 0.14);
+    }
+
+    html[data-platform="x"],
+    html[data-platform="extract_x"] {
+      --accent: #e2e8f0;
+      --accent-hover: #cbd5e1;
+      --accent-soft: rgba(226, 232, 240, 0.12);
+    }
+
+    html[data-platform="reddit"] {
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+    }
+
+    html[data-platform="extract_youtube"] {
+      --accent: #06b6d4;
+      --accent-hover: #0891b2;
+      --accent-soft: rgba(6, 182, 212, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Fira Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 184px 282px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Leftmost Platform Rail — Split 2/2 Horizontally */
+    .platform-rail {
+      background: var(--rail);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow-y: auto;
+    }
+
+    .rail-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 2px 8px 12px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      flex-shrink: 0;
+    }
+
+    .rail-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      flex-shrink: 0;
+      transition: background-color var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out);
+    }
+
+    .rail-halves {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .rail-half {
+      flex: 1 1 50%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 0;
+      padding: 4px 0;
+    }
+
+    .rail-divider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 4px;
+      flex-shrink: 0;
+    }
+
+    .rail-divider::before,
+    .rail-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-strong);
+    }
+
+    .rail-divider span {
+      font-family: "Fira Code", monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+    }
+
+    .rail-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 2px 8px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rail-section-tag {
+      font-family: "Fira Code", monospace;
+      font-size: 10px;
+      color: var(--muted);
+      opacity: 0.8;
+    }
+
+    .platform-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      transition: background-color var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out);
+    }
+
+    .platform-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+
+    .platform-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .platform-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .platform-btn-left svg {
+      flex-shrink: 0;
+      opacity: 0.92;
+    }
+
+    .platform-badge {
+      font-family: "Fira Code", monospace;
+      font-size: 10.5px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .platform-btn.active .platform-badge {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    /* Accounts / Profiles Sidebar */
+    .accounts-sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow-y: auto;
+    }
+
+    .accounts-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .accounts-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .accounts-count {
+      font-family: "Fira Code", monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .account-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .account-card {
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      cursor: pointer;
+      color: var(--text);
+      transition: border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out);
+    }
+
+    .account-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-elevated);
+    }
+
+    .account-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--accent-soft), var(--card));
+    }
+
+    .account-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .account-name {
+      font-weight: 700;
+      font-size: 13.5px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .edit-name-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      opacity: 0.65;
+      transition: opacity var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out);
+    }
+
+    .account-card:hover .edit-name-btn,
+    .account-card.active .edit-name-btn {
+      opacity: 1;
+    }
+
+    .edit-name-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .inline-name-input {
+      width: 100%;
+      padding: 3px 7px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-input);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .account-meta {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-size: 11px;
+    }
+
+    .pill.ok {
+      background: var(--green-soft);
+      border-color: rgba(22, 163, 74, 0.45);
+      color: #86efac;
+    }
+
+    .pill.warn {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .pill.gold {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+      font-weight: 700;
+    }
+
+    .pill.cyan {
+      background: var(--cyan-soft);
+      border-color: rgba(6, 182, 212, 0.45);
+      color: #67e8f9;
+    }
+
+    .pill.busy {
+      background: rgba(37, 99, 235, 0.2);
+      border-color: rgba(59, 130, 246, 0.5);
+      color: #93c5fd;
+    }
+
+    .pill.err {
+      background: var(--red-soft);
+      border-color: rgba(220, 38, 38, 0.5);
+      color: #fca5a5;
+    }
+
+    .sidebar-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 13px;
+      min-height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #1d2842;
+      border-color: #4b6189;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    html[data-platform="x"] .btn.primary,
+    html[data-platform="extract_youtube"] .btn.primary {
+      color: #020617;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn.green {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+
+    .btn.green:hover:not(:disabled) {
+      background: #15803d;
+    }
+
+    .btn.blue {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .btn.blue:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    .btn.amber {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #020617;
+    }
+
+    .btn.danger-outline {
+      background: rgba(220, 38, 38, 0.08);
+      border-color: rgba(220, 38, 38, 0.42);
+      color: #fca5a5;
+    }
+
+    .btn.danger-outline:hover:not(:disabled) {
+      background: rgba(220, 38, 38, 0.2);
+      border-color: rgba(239, 68, 68, 0.75);
+      color: #fecaca;
+    }
+
+    .btn.sm {
+      min-height: 32px;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    /* Main Workspace */
+    .main {
+      padding: 24px 28px 48px;
+      max-width: 1180px;
+      width: 100%;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header-sub {
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 4px;
+      font-family: "Fira Code", monospace;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Summary Metrics Strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .metric-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .metric-val {
+      font-family: "Fira Code", monospace;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    /* Shared Folder Alert Banner */
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .banner.warn {
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+
+    .banner.info {
+      background: rgba(37, 99, 235, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #bfdbfe;
+    }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 13.5px;
+      transition: border-color var(--dur-ui) var(--ease-out);
+    }
+
+    .field input.mono,
+    .field textarea.mono {
+      font-family: "Fira Code", monospace;
+      font-size: 12.5px;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .field textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      padding: 10px 12px;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .input-with-btn {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .input-with-btn input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .folder-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      min-width: 42px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--text-secondary);
+    }
+
+    .folder-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .preset-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .preset-chip {
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--text-secondary);
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .list-box {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: var(--surface-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      gap: 10px;
+    }
+
+    .list-row-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    .list-row-sub {
+      font-family: "Fira Code", monospace;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .log-box {
+      background: #04070f;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px;
+      font-family: "Fira Code", monospace;
+      font-size: 11.5px;
+      line-height: 1.55;
+      max-height: 230px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      color: var(--text-secondary);
+    }
+
+    /* Idea Extractor Tabs & Toolbar */
+    .extractor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-group {
+      display: inline-flex;
+      gap: 6px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .tab-count {
+      font-family: "Fira Code", monospace;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+    }
+
+    .tab-btn.active .tab-count {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Tier Sections */
+    .tier-section {
+      margin-bottom: 24px;
+    }
+
+    .tier-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .tier-section.tier-top_notch .tier-header {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(14, 20, 36, 0.9));
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+
+    .tier-section.tier-premium .tier-header {
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.13), rgba(14, 20, 36, 0.9));
+      border-color: rgba(6, 182, 212, 0.45);
+    }
+
+    .tier-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tier-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tier-range {
+      font-family: "Fira Code", monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .star-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      color: #fbbf24;
+    }
+
+    .tier-count {
+      font-family: "Fira Code", monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .idea-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Individual Extracted Video Card */
+    .idea-card {
+      display: grid;
+      grid-template-columns: 208px 1fr auto;
+      gap: 16px;
+      padding: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      align-items: start;
+      transition: border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out);
+    }
+
+    .idea-card:hover {
+      border-color: var(--border-strong);
+      background: #11192d;
+    }
+
+    .tier-top_notch .idea-card {
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .idea-thumb-wrap {
+      position: relative;
+      display: block;
+      width: 208px;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #04070f;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .idea-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .idea-duration-badge {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(2, 6, 23, 0.9);
+      color: #f8fafc;
+      font-family: "Fira Code", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .idea-body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .idea-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .idea-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text);
+      text-decoration: none;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .idea-title:hover {
+      color: var(--accent);
+    }
+
+    .idea-subline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .idea-channel {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .idea-mono {
+      font-family: "Fira Code", monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .idea-peaks {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .peak-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .peak-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: "Fira Code", monospace;
+      font-size: 11px;
+      transition: border-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out);
+    }
+
+    .peak-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .idea-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .idea-actions-row .btn.sm {
+      padding: 5px 9px;
+      gap: 5px;
+    }
+
+    .triage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .triage-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out);
+    }
+
+    .triage-btn.approve {
+      background: rgba(22, 163, 74, 0.14);
+      border-color: rgba(22, 163, 74, 0.55);
+      color: #86efac;
+    }
+
+    .triage-btn.approve:hover {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+
+    .triage-btn.dismiss {
+      background: rgba(220, 38, 38, 0.12);
+      border-color: rgba(220, 38, 38, 0.45);
+      color: #fca5a5;
+    }
+
+    .triage-btn.dismiss:hover {
+      background: var(--red);
+      border-color: var(--red);
+      color: #ffffff;
+    }
+
+    .triage-btn.undo:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .empty-state {
+      background: var(--card);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 36px 24px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .empty-state p {
+      margin: 0 auto 18px;
+      max-width: 520px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Transcript Drawer / Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .modal-card {
+      width: min(860px, 100%);
+      max-height: 86vh;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .modal-tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+      flex-wrap: wrap;
+    }
+
+    .modal-tools input {
+      flex: 1;
+      min-width: 200px;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      font-size: 13px;
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      font-family: "Fira Code", monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      background: #04070f;
+      flex: 1;
+    }
+
+    /* Coming Soon Panel */
+    .coming-soon {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px 28px;
+      max-width: 680px;
+    }
+
+    .coming-soon h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    .coming-soon p {
+      margin: 0 0 16px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+      max-width: 480px;
+      max-height: 220px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      pointer-events: none;
+      transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+      z-index: 80;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 1120px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .platform-rail {
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .rail-halves {
+        flex-direction: row;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .rail-half {
+        flex: 1 1 240px;
+      }
+      .rail-divider {
+        display: none;
+      }
+      .accounts-sidebar {
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .idea-card {
+        grid-template-columns: 1fr;
+      }
+      .idea-thumb-wrap {
+        width: 100%;
+      }
+      .triage-col {
+        flex-direction: row;
+      }
+      .form-grid,
+      .split,
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+      .main {
+        padding: 18px 14px 36px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Far-Left Platform Rail: Split 2/2 Horizontally (Top: Auto Uploader | Bottom: Idea Extractor) -->
+    <nav class="platform-rail" aria-label="AutoHub Sections">
+      <div class="rail-brand">
+        <span class="rail-dot" aria-hidden="true"></span>
+        <span>AutoHub</span>
+      </div>
+
+      <div class="rail-halves">
+        <!-- TOP HALF: AUTO UPLOADER -->
+        <div class="rail-half" role="region" aria-label="Auto Uploader Platforms">
+          <div class="rail-section-label">
+            <span>Auto Uploader</span>
+            <span class="rail-section-tag">1/2</span>
+          </div>
+
+          <button type="button" class="platform-btn active" data-platform="youtube">
+            <span class="platform-btn-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="4"/>
+                <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>YouTube</span>
+            </span>
+            <span class="platform-badge" id="badgeYoutube">0</span>
+          </button>
+
+          <button type="button" class="platform-btn" data-platform="instagram">
+            <span class="platform-btn-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5"/>
+                <circle cx="12" cy="12" r="4"/>
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>Instagram</span>
+            </span>
+            <span class="platform-badge" id="badgeInstagram">0</span>
+          </button>
+
+          <button type="button" class="platform-btn" data-platform="linkedin">
+            <span class="platform-btn-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="4"/>
+                <path d="M8 11v5"/>
+                <path d="M8 8v.01"/>
+                <path d="M12 16v-5"/>
+                <path d="M16 16v-3a2 2 0 0 0-4 0"/>
+              </svg>
+              <span>LinkedIn</span>
+            </span>
+            <span class="platform-badge">Soon</span>
+          </button>
+
+          <button type="button" class="platform-btn" data-platform="x">
+            <span class="platform-btn-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4l16 16"/>
+                <path d="M20 4L4 20"/>
+              </svg>
+              <span>X</span>
+            </span>
+            <span class="platform-badge">Soon</span>
+          </button>
+
+          <button type="button" class="platform-btn" data-platform="reddit">
+            <span class="platform-btn-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="13" r="8"/>
+                <circle cx="9.5" cy="12.5" r="1" fill="currentColor" stroke="none"/>
+                <circle cx="14.5" cy="12.5" r="1" fill="currentColor" stroke="none"/>
+                <path d="M9.5 16c1.5 1 3.5 1 5 0"/>
+                <path d="M12 5l2-3 3 1"/>
+              </svg>
+              <span>Reddit</span>
+            </span>
+            <span class="platform-badge">Soon</span>
+          </button>
+        </div>
+
+        <div class="rail-divider" aria-hidden="true">
+          <span>2/2</span>
+        </div>
+
+        <!-- BOTTOM HALF: IDEA EXTRACTOR -->
+        <div class="rail-half" role="region" aria-label="Idea Extractor Platforms">
+          <div class="rail-section-label">
+            <span>Idea Extractor</span>
+            <span class="rail-section-tag">2/2</span>
+          </div>
+
+          <button type="button" class="platform-btn" data-platform="extract_youtube">
+            <span class="platform-btn-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="m21 21-4.3-4.3"/>
+                <polygon points="10 8.5 14 11 10 13.5 10 8.5" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>YouTube</span>
+            </span>
+            <span class="platform-badge" id="badgeExtractYoutube">0</span>
+          </button>
+
+          <button type="button" class="platform-btn" data-platform="extract_x">
+            <span class="platform-btn-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4l16 16"/>
+                <path d="M20 4L4 20"/>
+              </svg>
+              <span>X</span>
+            </span>
+            <span class="platform-badge">Soon</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Profiles / Channels Sidebar -->
+    <aside class="accounts-sidebar">
+      <div class="accounts-head">
+        <span class="accounts-title" id="sidebarTitle">YouTube Channels</span>
+        <span class="accounts-count" id="sidebarCount">0</span>
+      </div>
+      <div class="account-list" id="accountList"></div>
+      <div class="sidebar-actions" id="sidebarActions">
+        <button type="button" class="btn" id="addAccountBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span id="addAccountLabel">Add Channel Profile</span>
+        </button>
+        <button type="button" class="btn blue" id="runAllBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          <span id="runAllLabel">Run All Channels Now</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <!-- 1. UPLOADER WORKSPACE (YouTube / Instagram) -->
+      <div id="activeWorkspace">
+        <div class="header">
+          <div>
+            <h1 id="accountTitle">Loading...</h1>
+            <div class="header-sub" id="accountSub"></div>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn" id="loginBtn">Sign In Chrome</button>
+            <button type="button" class="btn" id="dryRunBtn">Dry Run</button>
+            <button type="button" class="btn green" id="scheduleBtn">Enable Daily Schedule</button>
+            <button type="button" class="btn primary" id="runNowBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span id="runNowLabel">Upload Now</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="summary-strip">
+          <div class="metric-box">
+            <div class="metric-label">Next Scheduled Slot</div>
+            <div class="metric-val" id="mNextSlot">—</div>
+            <div class="metric-sub" id="mNextSlotSub">Auto slot progression</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label" id="mBufferLabel">Queue / Buffer</div>
+            <div class="metric-val" id="mBufferVal">—</div>
+            <div class="metric-sub" id="mBufferSub">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Daily Cadence</div>
+            <div class="metric-val" id="mCadenceVal">—</div>
+            <div class="metric-sub" id="mCadenceSub">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Folder Cleanup Mode</div>
+            <div class="metric-val" id="mFolderVal">—</div>
+            <div class="metric-sub" id="mFolderSub">—</div>
+          </div>
+        </div>
+
+        <div class="banner warn hidden" id="sharedWarnBanner">
+          <span id="sharedWarnText"></span>
+          <button type="button" class="btn sm amber" id="enableSharedDeleteBtn">Enable Shared Delete on Both</button>
+        </div>
+        <div class="banner info hidden" id="sharedOkBanner">
+          <span id="sharedOkText"></span>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 id="settingsHeading">Profile &amp; Automation Settings</h2>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="fName" id="lblName">Channel Name</label>
+              <input id="fName" type="text" />
+            </div>
+
+            <div class="field">
+              <label for="fSchedule">Daily Auto-Run Time (24h)</label>
+              <input id="fSchedule" type="time" />
+            </div>
+
+            <div class="field full meta-only hidden">
+              <label for="fMetaUrl">Meta Business Suite URL</label>
+              <input id="fMetaUrl" class="mono" type="text" placeholder="https://business.facebook.com/latest/?asset_id=...&business_id=..." />
+              <span class="field-hint">Paste the exact business.facebook.com URL for this account's Page / Instagram asset</span>
+            </div>
+
+            <div class="field">
+              <label for="fQty">Max Uploads Per Run</label>
+              <input id="fQty" type="number" min="1" />
+            </div>
+
+            <div class="field">
+              <label for="fBatch">Batch Size (Global)</label>
+              <input id="fBatch" type="number" min="1" />
+            </div>
+
+            <div class="field">
+              <label for="fVisibility" id="lblVisibility">Visibility</label>
+              <select id="fVisibility">
+                <option value="schedule">Schedule (Auto Date &amp; Time Slots)</option>
+                <option value="private" class="yt-only">Private</option>
+                <option value="unlisted" class="yt-only">Unlisted</option>
+                <option value="public" class="yt-only">Public</option>
+                <option value="publish_now" class="meta-only hidden">Publish Immediately</option>
+              </select>
+            </div>
+
+            <div class="field meta-only hidden">
+              <label for="fMaxDays">Rolling Buffer Cap (Days Ahead)</label>
+              <input id="fMaxDays" type="number" min="1" max="29" />
+              <span class="field-hint">Meta allows ~29 days ahead. Default 28 stops cleanly &amp; tops up daily.</span>
+            </div>
+
+            <div class="field meta-only hidden">
+              <label for="fPostTo">Post Destination in Meta Suite</label>
+              <select id="fPostTo">
+                <option value="instagram">Instagram Only (IG auto-shares to FB)</option>
+                <option value="both">Both Instagram &amp; Facebook</option>
+                <option value="facebook">Facebook Page Only</option>
+              </select>
+            </div>
+
+            <div class="field yt-only">
+              <label for="fKids">Made For Kids</label>
+              <select id="fKids">
+                <option value="false">No, not made for kids</option>
+                <option value="true">Yes, made for kids</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="fStartDate">Publish Start Date</label>
+              <input id="fStartDate" type="date" />
+            </div>
+
+            <div class="field">
+              <label for="fSlotIdx">Next Slot Index (0 = start)</label>
+              <input id="fSlotIdx" type="number" min="0" />
+            </div>
+
+            <div class="field full">
+              <label for="fSlots">Daily Publish Slots (24h, comma-separated)</label>
+              <input id="fSlots" class="mono" type="text" placeholder="10:00, 13:00, 16:00, 19:00, 22:00" />
+              <div class="preset-row meta-only hidden">
+                <span class="field-hint">Quick presets:</span>
+                <button type="button" class="preset-chip" data-slots="12:00, 15:00, 18:00, 21:00">4 / day</button>
+                <button type="button" class="preset-chip" data-slots="10:00, 13:00, 16:00, 19:00, 22:00">5 / day</button>
+                <button type="button" class="preset-chip" data-slots="10:00, 12:30, 15:00, 17:30, 20:00, 22:30">6 / day</button>
+                <button type="button" class="preset-chip" data-slots="09:00, 10:30, 12:00, 13:30, 15:00, 16:30, 18:00, 19:30, 21:00, 22:30">10 / day</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="fAfter">After Upload</label>
+              <select id="fAfter">
+                <option value="shared_delete">Shared Delete (Delete after all linked platforms upload)</option>
+                <option value="delete">Delete Immediately (This platform only)</option>
+                <option value="move">Move to Uploaded Subfolder</option>
+                <option value="keep">Keep Local File</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="fSort">Sort Order</label>
+              <select id="fSort">
+                <option value="oldest_first">Oldest First</option>
+                <option value="newest_first">Newest First</option>
+                <option value="alphabetical">Alphabetical</option>
+              </select>
+            </div>
+
+            <div class="field full">
+              <label for="fFolder">Video Folder Path</label>
+              <div class="input-with-btn">
+                <input id="fFolder" class="mono" type="text" />
+                <button type="button" class="folder-btn" id="pickVideoFolderBtn" title="Choose Video Folder" aria-label="Choose Video Folder">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="field full">
+              <label for="fThumbFolder" id="lblThumbFolder">Thumbnail Folder Path (Optional)</label>
+              <div class="input-with-btn">
+                <input id="fThumbFolder" class="mono" type="text" placeholder="Leave empty to skip" />
+                <button type="button" class="folder-btn" id="pickThumbFolderBtn" title="Choose Thumbnail Folder" aria-label="Choose Thumbnail Folder">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                </button>
+              </div>
+              <span class="field-hint" id="thumbHint">Optional — leave empty to skip</span>
+            </div>
+
+            <div class="field full">
+              <label for="fProfile">Chrome Profile Directory</label>
+              <div class="input-with-btn">
+                <input id="fProfile" class="mono" type="text" />
+                <button type="button" class="folder-btn" id="pickProfileFolderBtn" title="Choose Chrome Profile Folder" aria-label="Choose Chrome Profile Folder">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="field full">
+              <label for="fDesc" id="lblDesc">Default Description</label>
+              <textarea id="fDesc" placeholder="Paste default caption / hashtags here..."></textarea>
+              <span class="field-hint meta-only hidden">Reel caption is formatted as: Video Filename Title + blank line + this Default Description/Hashtags.</span>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <button type="button" id="saveBtn" class="btn primary">Save Settings</button>
+          </div>
+        </section>
+
+        <div class="split">
+          <section class="card">
+            <div class="card-head">
+              <h2 id="pendingHeader">Pending Queue</h2>
+            </div>
+            <div class="list-box" id="pendingList"></div>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <h2 id="uploadedHeader">Recent Uploads</h2>
+            </div>
+            <div class="list-box" id="uploadedList"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Activity Log</h2>
+          </div>
+          <div class="log-box" id="logBox"></div>
+        </section>
+      </div>
+
+      <!-- 2. IDEA EXTRACTOR WORKSPACE (YouTube Multi-Profile Scraper) -->
+      <div id="extractorWorkspace" class="hidden">
+        <div class="header">
+          <div>
+            <h1 id="ideaTitle">Loading...</h1>
+            <div class="header-sub" id="ideaSub"></div>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn" id="ideaLoginBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="4"/>
+                <line x1="21.17" y1="8" x2="12" y2="8"/>
+                <line x1="3.95" y1="6.06" x2="8.54" y2="14"/>
+                <line x1="10.88" y1="21.94" x2="15.46" y2="14"/>
+              </svg>
+              <span>Open Chrome Profile</span>
+            </button>
+            <button type="button" class="btn primary" id="ideaScrapeBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+              </svg>
+              <span id="ideaScrapeLabel">Scrape Now</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="summary-strip">
+          <div class="metric-box">
+            <div class="metric-label">Unattended Feed</div>
+            <div class="metric-val" id="mIdeaUnattended">0</div>
+            <div class="metric-sub" id="mIdeaUnattendedSub">Waiting review</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Approved Safe</div>
+            <div class="metric-val" id="mIdeaApproved">0</div>
+            <div class="metric-sub">Protected until cleared</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Minimum Length</div>
+            <div class="metric-val" id="mIdeaMinDur">23m+</div>
+            <div class="metric-sub">Shorter videos skipped</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Last Scrape</div>
+            <div class="metric-val" id="mIdeaLastRun">Never</div>
+            <div class="metric-sub" id="mIdeaLastRunSub">Train Chrome or click Scrape</div>
+          </div>
+        </div>
+
+        <!-- Tabs & Safe Clear Controls -->
+        <div class="extractor-toolbar">
+          <div class="tab-group" role="tablist" aria-label="Idea Extractor Views">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-idea-tab="unattended">
+              <span>Unattended</span>
+              <span class="tab-count" id="tabUnattendedCount">0</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-idea-tab="approved">
+              <span>Approved Safe</span>
+              <span class="tab-count" id="tabApprovedCount">0</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-idea-tab="settings">
+              <span>Profile &amp; Keywords</span>
+            </button>
+          </div>
+
+          <div class="toolbar-actions">
+            <button type="button" class="btn sm hidden" id="copyAllApprovedBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>Copy All Approved Links</span>
+            </button>
+            <button type="button" class="btn sm danger-outline" id="clearUnattendedBtn">Clear Unsaved Feed</button>
+            <button type="button" class="btn sm danger-outline" id="clearApprovedBtn">Clear Approved Data</button>
+          </div>
+        </div>
+
+        <!-- Tab 1 & 2: Tiered Feed Container -->
+        <div id="ideaFeedView"></div>
+
+        <!-- Tab 3: Profile Settings, Keywords & Logs -->
+        <div id="ideaSettingsView" class="hidden">
+          <section class="card">
+            <div class="card-head">
+              <h2>Scraper Profile &amp; Algorithm Settings</h2>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="iName">Profile Name</label>
+                <input id="iName" type="text" />
+              </div>
+
+              <div class="field">
+                <label for="iMinDur">Minimum Video Length (Minutes)</label>
+                <input id="iMinDur" type="number" min="1" max="600" />
+                <span class="field-hint">Default 23 min. Videos shorter than this are skipped automatically.</span>
+              </div>
+
+              <div class="field">
+                <label for="iMaxRes">Max Videos Per Scrape</label>
+                <input id="iMaxRes" type="number" min="1" max="60" />
+              </div>
+
+              <div class="field">
+                <label for="iNotes">Niche Focus</label>
+                <input id="iNotes" type="text" placeholder="e.g. Hindi + English finance podcasts, AI findings..." />
+              </div>
+
+              <div class="field full">
+                <label>Extraction Sources &amp; Transcript Options</label>
+                <div class="checkbox-row">
+                  <label class="check-label">
+                    <input type="checkbox" id="iSrcHome" />
+                    <span>Chrome Home Feed (Algorithm recommendations)</span>
+                  </label>
+                  <label class="check-label">
+                    <input type="checkbox" id="iSrcSubs" />
+                    <span>Subscriptions Feed (Channels you subscribed to)</span>
+                  </label>
+                  <label class="check-label">
+                    <input type="checkbox" id="iSrcSearch" />
+                    <span>YouTube Search Keywords (&gt;20m filter)</span>
+                  </label>
+                  <label class="check-label">
+                    <input type="checkbox" id="iFetchTrans" />
+                    <span>Auto-extract Timestamped Transcripts (1-tap copy)</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field full">
+                <label for="iKeywords">Search Keywords / Topics (One per line or comma-separated)</label>
+                <textarea id="iKeywords" class="mono" placeholder="finance podcast hindi full episode&#10;AI podcast future findings full"></textarea>
+                <span class="field-hint">Tip: Open Chrome Profile to subscribe &amp; like creators in your niche, and keep search topics here to combine both.</span>
+              </div>
+
+              <div class="field full">
+                <label for="iProfileDir">Scraper Chrome Profile Directory (Isolated from Studio Uploader)</label>
+                <div class="input-with-btn">
+                  <input id="iProfileDir" class="mono" type="text" />
+                  <button type="button" class="folder-btn" id="pickIdeaProfileBtn" title="Choose Chrome Profile Folder" aria-label="Choose Chrome Profile Folder">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <button type="button" class="btn sm" id="resetDismissedBtn">Reset Crossed History (<span id="dismissedCountVal">0</span>)</button>
+              <button type="button" class="btn primary" id="saveIdeaBtn">Save Scraper Settings</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Idea Scraper Activity Log</h2>
+            </div>
+            <div class="log-box" id="ideaLogBox"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 3. COMING SOON VIEW -->
+      <div id="comingSoonWorkspace" class="hidden">
+        <div class="coming-soon">
+          <h2 id="comingSoonTitle">LinkedIn Automation</h2>
+          <p id="comingSoonDesc"></p>
+          <button type="button" class="btn primary" id="backToMainBtn">Back to YouTube</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Transcript Viewer Modal -->
+  <div class="modal-backdrop hidden" id="transcriptModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modalTitle">Transcript</h2>
+        <button type="button" class="btn sm" id="closeModalBtn" aria-label="Close transcript modal">Close</button>
+      </div>
+      <div class="modal-tools">
+        <input id="modalSearchInput" type="search" placeholder="Filter lines by keyword or timestamp (e.g. 01:15 or money)..." />
+        <button type="button" class="btn sm primary" id="modalCopyBtn">Copy Full Transcript</button>
+      </div>
+      <div class="modal-body" id="modalBody">Loading transcript...</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    let state = null;
+    let activePlatform = "youtube";
+    let activeIds = { youtube: null, instagram: null, extract_youtube: null };
+    let activeIdeaTab = "unattended";
+    let editingProfileId = null;
+    let lastSyncedStartDate = "";
+    let lastSyncedSlotIdx = "";
+    const transcriptCache = new Map();
+    let activeModalText = "";
+
+    const TIER_META = [
+      { key: "top_notch", label: "Top Notch", range: "10h+", stars: 6 },
+      { key: "premium", label: "Premium", range: "5h – 10h", stars: 5 },
+      { key: "high_value", label: "High Value", range: "2.5h – 5h", stars: 4 },
+      { key: "good", label: "Good", range: "1h – 2.5h", stars: 3 },
+      { key: "decent", label: "Decent", range: "Min – 1h", stars: 2 },
+    ];
+
+    const PLATFORM_META = {
+      youtube: {
+        title: "YouTube Channels",
+        addLabel: "Add Channel Profile",
+        runAllLabel: "Run All Channels Now",
+        runNowLabel: "Upload Now",
+      },
+      instagram: {
+        title: "Instagram / Meta Accounts",
+        addLabel: "Add Meta Account",
+        runAllLabel: "Run All Meta Accounts",
+        runNowLabel: "Schedule Reels",
+      },
+      linkedin: {
+        title: "LinkedIn Accounts",
+        desc: "Scheduled video & post automation for LinkedIn profiles and Company Pages, connected to the same shared-folder ledger.",
+      },
+      x: {
+        title: "X (Twitter) Accounts",
+        desc: "Multi-account X video & thread scheduling using persistent Chrome profiles and rolling daily queues.",
+      },
+      reddit: {
+        title: "Reddit Accounts",
+        desc: "Automated subreddit clip posting and rate-limit-safe scheduling across multiple persistent Chrome sessions.",
+      },
+      extract_youtube: {
+        title: "YouTube Idea Profiles",
+        addLabel: "Add Idea Profile",
+        runAllLabel: "Scrape All Profiles",
+      },
+      extract_x: {
+        title: "X Idea Extractor",
+        desc: "Thread & viral video idea scraping for X using separate niche Chrome profiles. Coming right after YouTube tuning!",
+      },
+    };
+
+    function showToast(msg, duration = 4500) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("visible");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.classList.remove("visible"); }, duration);
+    }
+
+    async function api(path, method = "GET", body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatCompactViews(n) {
+      const num = Number(n) || 0;
+      if (num >= 1_000_000) return (num / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
+      if (num >= 1_000) return (num / 1_000).toFixed(1).replace(/\.0$/, "") + "K";
+      return String(num);
+    }
+
+    function renderStarsSvg(stars) {
+      const starSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      if (stars >= 6) {
+        return `<span class="pill gold">#1 TOP NOTCH</span><span class="star-row" title="Top Notch 10h+">${starSvg.repeat(5)}</span>`;
+      }
+      return `<span class="star-row" title="${stars} Stars">${starSvg.repeat(stars)}</span>`;
+    }
+
+    async function copyToClipboard(text, btnEl = null, labelDone = "Copied!") {
+      if (!text) return false;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      if (ok && btnEl) {
+        const labelEl = btnEl.querySelector("span") || btnEl;
+        const prev = labelEl.textContent;
+        labelEl.textContent = labelDone;
+        setTimeout(() => { labelEl.textContent = prev; }, 1400);
+      }
+      return ok;
+    }
+
+    function isExtractorPlatform() {
+      return activePlatform === "extract_youtube";
+    }
+
+    function isSupportedPlatform() {
+      return activePlatform === "youtube" || activePlatform === "instagram" || activePlatform === "extract_youtube";
+    }
+
+    function currentMap() {
+      if (!state) return {};
+      if (activePlatform === "instagram") return state.meta_accounts || {};
+      if (activePlatform === "extract_youtube") return state.idea_profiles || {};
+      return state.channels || {};
+    }
+
+    function currentId() {
+      const map = currentMap();
+      const ids = Object.keys(map);
+      if (!activeIds[activePlatform] || !map[activeIds[activePlatform]]) {
+        activeIds[activePlatform] = ids[0] || null;
+      }
+      return activeIds[activePlatform];
+    }
+
+    function setPlatform(platform) {
+      activePlatform = platform;
+      editingProfileId = null;
+      document.documentElement.setAttribute("data-platform", platform);
+      document.querySelectorAll(".platform-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.platform === platform);
+      });
+      renderAll(true);
+    }
+
+    function startRenameProfile(id, card, currentName) {
+      if (editingProfileId === id) return;
+      editingProfileId = id;
+      const head = card.querySelector(".account-card-head");
+      head.innerHTML = "";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "inline-name-input";
+      input.value = currentName;
+      input.setAttribute("aria-label", "Profile name");
+      head.appendChild(input);
+      input.focus();
+      input.select();
+
+      let finished = false;
+      const commit = async (save) => {
+        if (finished) return;
+        finished = true;
+        const nextName = input.value.trim();
+        editingProfileId = null;
+        if (!save || !nextName || nextName === currentName) {
+          renderAccountsSidebar();
+          return;
+        }
+        try {
+          if (activePlatform === "instagram") {
+            await api("/api/meta/save", "POST", { account_id: id, name: nextName });
+            state.meta_accounts[id].name = nextName;
+          } else if (activePlatform === "extract_youtube") {
+            await api("/api/idea/save", "POST", { profile_id: id, name: nextName });
+            state.idea_profiles[id].name = nextName;
+          } else {
+            await api("/api/channel/save", "POST", { channel_id: id, name: nextName });
+            state.channels[id].name = nextName;
+          }
+          renderAccountsSidebar();
+          if (id === currentId()) {
+            if (isExtractorPlatform()) {
+              document.getElementById("ideaTitle").textContent = nextName;
+              document.getElementById("iName").value = nextName;
+            } else {
+              document.getElementById("accountTitle").textContent = nextName;
+              document.getElementById("fName").value = nextName;
+            }
+          }
+          showToast(`Renamed to "${nextName}"`);
+        } catch (err) {
+          showToast(err.message);
+          renderAccountsSidebar();
+        }
+      };
+
+      input.addEventListener("click", (e) => e.stopPropagation());
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); commit(true); }
+        else if (e.key === "Escape") { e.preventDefault(); commit(false); }
+      });
+      input.addEventListener("blur", () => commit(true));
+    }
+
+    function renderAccountsSidebar() {
+      if (editingProfileId !== null) return;
+      const meta = PLATFORM_META[activePlatform];
+      document.getElementById("sidebarTitle").textContent = meta.title;
+
+      const list = document.getElementById("accountList");
+      const actions = document.getElementById("sidebarActions");
+
+      if (!isSupportedPlatform()) {
+        document.getElementById("sidebarCount").textContent = "0";
+        list.innerHTML = `<div class="list-row"><span class="list-row-sub">Not connected yet</span></div>`;
+        actions.classList.add("hidden");
+        return;
+      }
+
+      actions.classList.remove("hidden");
+      document.getElementById("addAccountLabel").textContent = meta.addLabel;
+      document.getElementById("runAllLabel").textContent = meta.runAllLabel;
+      if (meta.runNowLabel) document.getElementById("runNowLabel").textContent = meta.runNowLabel;
+
+      const map = currentMap();
+      const entries = Object.entries(map);
+      document.getElementById("sidebarCount").textContent = String(entries.length);
+      list.innerHTML = "";
+
+      const active = currentId();
+      for (const [id, item] of entries) {
+        const displayName = item.name || id;
+        const card = document.createElement("div");
+        card.className = "account-card" + (id === active ? " active" : "");
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.onclick = () => {
+          if (editingProfileId !== null) return;
+          activeIds[activePlatform] = id;
+          renderAll(true);
+        };
+        card.onkeydown = (e) => {
+          if (e.target === card && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            activeIds[activePlatform] = id;
+            renderAll(true);
+          }
+        };
+
+        let metaHtml = "";
+        if (activePlatform === "extract_youtube") {
+          metaHtml = `
+            <span class="pill ${item.unattended_count > 0 ? "cyan" : ""}">${item.unattended_count || 0} unattended</span>
+            <span class="pill ${item.approved_count > 0 ? "ok" : ""}">${item.approved_count || 0} saved</span>
+            <span class="pill ${item.profile_initialized ? "ok" : "warn"}">${item.profile_initialized ? "Chrome ready" : "Train Chrome"}</span>
+            ${item.running_job ? `<span class="pill busy">${escapeHtml(item.running_job)}</span>` : ""}
+            ${!item.running_job && item.last_status && item.last_status.status === "error" ? `<span class="pill err">Failed</span>` : ""}
+          `;
+        } else {
+          const bufPill = activePlatform === "instagram" && item.buffer && item.buffer.enabled
+            ? `<span class="pill ${item.buffer.buffer_full ? "warn" : ""}">${item.buffer.days_queued}/${item.buffer.max_days_ahead}d buffer</span>`
+            : "";
+          metaHtml = `
+            <span class="pill">${Number(item.pending_count) || 0} pending</span>
+            <span class="pill ${item.profile_initialized ? "ok" : "warn"}">${item.profile_initialized ? "Signed in" : "Need login"}</span>
+            <span class="pill ${item.schedule_installed ? "ok" : ""}">${item.schedule_installed ? "Auto " + escapeHtml(item.schedule_time) : "Manual"}</span>
+            ${bufPill}
+            ${item.running_job ? `<span class="pill busy">${escapeHtml(item.running_job)}</span>` : ""}
+            ${!item.running_job && item.last_status && item.last_status.status === "error" ? `<span class="pill err">Failed</span>` : ""}
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="account-card-head">
+            <div class="account-name" title="Double-click to rename">${escapeHtml(displayName)}</div>
+            <button type="button" class="edit-name-btn" title="Rename" aria-label="Rename ${escapeHtml(displayName)}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="account-meta">${metaHtml}</div>
+        `;
+
+        card.querySelector(".account-name").addEventListener("dblclick", (e) => {
+          e.stopPropagation();
+          startRenameProfile(id, card, displayName);
+        });
+        card.querySelector(".edit-name-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          startRenameProfile(id, card, displayName);
+        });
+        list.appendChild(card);
+      }
+    }
+
+    /* ---------------- UPLOADER RENDERING ---------------- */
+    function updateSummaryAndHeader(id, item) {
+      document.getElementById("accountTitle").textContent = item.name || id;
+      let statusPart = "";
+      if (item.running_job) statusPart = ` • Status: ${item.running_job}`;
+      else if (item.last_status && item.last_status.status === "error") statusPart = ` • Last Error: ${item.last_status.message}`;
+
+      document.getElementById("accountSub").textContent =
+        `ID: ${id} • Chrome: ${item.profile_initialized ? "Ready" : "Not signed in"} • ` +
+        `Pending: ${item.pending_count}` + statusPart;
+
+      document.getElementById("mNextSlot").textContent = item.next_publish_preview || "N/A";
+      const slotsCount = (item.publish_slots || []).length;
+      document.getElementById("mNextSlotSub").textContent =
+        slotsCount > 0 ? `Slot #${item.schedule_slot_index ?? 0}` : "Immediate publish";
+
+      if (activePlatform === "instagram" && item.buffer) {
+        const b = item.buffer;
+        document.getElementById("mBufferLabel").textContent = "Meta Rolling Buffer";
+        document.getElementById("mBufferVal").textContent = b.buffer_full
+          ? `Full (${b.max_days_ahead}d cap)`
+          : `${b.days_queued} / ${b.max_days_ahead} days`;
+        document.getElementById("mBufferSub").textContent = b.buffer_full
+          ? "Auto-replenishes tomorrow"
+          : `${b.slots_remaining} open slots in buffer`;
+      } else {
+        document.getElementById("mBufferLabel").textContent = "Queue Progress";
+        document.getElementById("mBufferVal").textContent = `${item.pending_count} pending`;
+        document.getElementById("mBufferSub").textContent = `${item.uploaded_count} uploaded total`;
+      }
+
+      document.getElementById("mCadenceVal").textContent = slotsCount > 0 ? `${slotsCount} / day` : "Unscheduled";
+      document.getElementById("mCadenceSub").textContent = item.schedule_installed
+        ? `Auto-run daily at ${item.schedule_time}`
+        : `Manual trigger (set ${item.schedule_time})`;
+
+      const shared = item.shared_info || {};
+      const afterLabelMap = {
+        shared_delete: "Shared Delete",
+        delete: "Delete Now",
+        move: "Move Subfolder",
+        keep: "Keep Files",
+      };
+      document.getElementById("mFolderVal").textContent = afterLabelMap[item.after_upload] || item.after_upload;
+      if (shared.is_shared) {
+        const peerLabels = (shared.peers || []).map(p => `${p.platform_label}: ${p.name}`).join(", ");
+        document.getElementById("mFolderSub").textContent = `Shared with ${peerLabels}`;
+      } else {
+        document.getElementById("mFolderSub").textContent = "Dedicated folder";
+      }
+
+      const warnBanner = document.getElementById("sharedWarnBanner");
+      const okBanner = document.getElementById("sharedOkBanner");
+      if (shared.is_shared && shared.needs_shared_delete) {
+        const peerNames = shared.peers.map(p => `${p.platform_label} (${p.name})`).join(", ");
+        document.getElementById("sharedWarnText").textContent =
+          `Shared folder detected with ${peerNames}. One profile still uses "Delete Immediately", which would erase clips before the other finishes.`;
+        warnBanner.classList.remove("hidden");
+        okBanner.classList.add("hidden");
+      } else if (shared.is_shared) {
+        const peerNames = shared.peers.map(p => `${p.platform_label} (${p.name})`).join(", ");
+        document.getElementById("sharedOkText").textContent =
+          `Shared Folder Sync active with ${peerNames} — clips stay on disk until every linked platform uploads them, then auto-delete.`;
+        okBanner.classList.remove("hidden");
+        warnBanner.classList.add("hidden");
+      } else {
+        warnBanner.classList.add("hidden");
+        okBanner.classList.add("hidden");
+      }
+    }
+
+    function togglePlatformFields() {
+      const isMeta = activePlatform === "instagram";
+      document.querySelectorAll(".meta-only").forEach(el => el.classList.toggle("hidden", !isMeta));
+      document.querySelectorAll(".yt-only").forEach(el => el.classList.toggle("hidden", isMeta));
+
+      document.getElementById("lblName").textContent = isMeta ? "Account Name" : "Channel Name";
+      document.getElementById("lblVisibility").textContent = isMeta ? "Publish Mode" : "Visibility";
+      document.getElementById("lblThumbFolder").textContent = isMeta
+        ? "Reel Cover Folder Path (Optional)"
+        : "Thumbnail Folder Path (Optional)";
+      document.getElementById("lblDesc").textContent = isMeta
+        ? "Default Reel Description / Hashtags"
+        : "Default Description";
+      document.getElementById("settingsHeading").textContent = isMeta
+        ? "Meta Business Suite & Rolling Schedule Settings"
+        : "YouTube Channel & Automation Settings";
+    }
+
+    function fillForm(id, item) {
+      togglePlatformFields();
+      updateSummaryAndHeader(id, item);
+
+      document.getElementById("fName").value = item.name || "";
+      document.getElementById("fSchedule").value = item.schedule_time || "18:00";
+      document.getElementById("fQty").value = item.quantity_per_run || (activePlatform === "instagram" ? 50 : 70);
+      document.getElementById("fBatch").value = activePlatform === "instagram"
+        ? (state.meta_batch_size || 10)
+        : (state.batch_size || 15);
+      document.getElementById("fVisibility").value = item.visibility || "schedule";
+      document.getElementById("fStartDate").value = item.publish_start_date || "";
+      document.getElementById("fSlots").value = (item.publish_slots || []).join(", ");
+      document.getElementById("fSlotIdx").value = item.schedule_slot_index ?? 0;
+      lastSyncedStartDate = document.getElementById("fStartDate").value;
+      lastSyncedSlotIdx = document.getElementById("fSlotIdx").value;
+
+      document.getElementById("fAfter").value = item.after_upload || (activePlatform === "instagram" ? "shared_delete" : "delete");
+      document.getElementById("fSort").value = item.sort_order || "oldest_first";
+      document.getElementById("fFolder").value = item.video_folder || "";
+      document.getElementById("fThumbFolder").value = item.thumbnail_folder || "";
+      document.getElementById("fProfile").value = item.profile_dir || "";
+      document.getElementById("fDesc").value = item.default_description || "";
+
+      if (activePlatform === "instagram") {
+        document.getElementById("fMetaUrl").value = item.meta_business_url || "";
+        document.getElementById("fMaxDays").value = item.max_days_ahead || 28;
+        document.getElementById("fPostTo").value = item.post_to || "instagram";
+      } else {
+        document.getElementById("fKids").value = String(Boolean(item.made_for_kids));
+      }
+
+      const thumbHint = document.getElementById("thumbHint");
+      if (item.thumbnail_folder) {
+        thumbHint.textContent = item.thumbnail_count > 0
+          ? `${item.thumbnail_count} image(s) found in folder`
+          : "Folder is empty — covers/thumbnails will be skipped";
+      } else {
+        thumbHint.textContent = "Optional — leave empty to skip";
+      }
+
+      const schedBtn = document.getElementById("scheduleBtn");
+      schedBtn.textContent = item.schedule_installed ? "Disable Daily Schedule" : "Enable Daily Schedule";
+      schedBtn.className = item.schedule_installed ? "btn" : "btn green";
+    }
+
+    function renderLists(item) {
+      document.getElementById("pendingHeader").textContent = `Pending Queue (${item.pending_count})`;
+      const pList = document.getElementById("pendingList");
+      const items = item.pending_items || (item.pending_files || []).map(name => ({ name, uploaded_by: [] }));
+      pList.innerHTML = items.length
+        ? items.map((entry, i) => {
+            const doneTags = (entry.uploaded_by || []).map(k => {
+              const [plat] = k.split(":");
+              return plat === "youtube" ? "YT Done" : "IG Done";
+            });
+            const tagText = doneTags.length ? `${doneTags.join(" · ")} · Waiting` : "Queued";
+            return `<div class="list-row"><span class="list-row-title">${i + 1}. ${escapeHtml(entry.name)}</span><span class="list-row-sub">${escapeHtml(tagText)}</span></div>`;
+          }).join("")
+        : `<div class="list-row"><span class="list-row-sub">No pending videos in folder</span></div>`;
+
+      document.getElementById("uploadedHeader").textContent = `Recent Uploads (${item.uploaded_count})`;
+      const uList = document.getElementById("uploadedList");
+      uList.innerHTML = (item.recent_uploads || []).length
+        ? item.recent_uploads.map(u => `<div class="list-row"><span class="list-row-title">${escapeHtml(u.title)}</span><span class="list-row-sub">${escapeHtml(u.visibility)} • ${escapeHtml(u.uploaded_at)}</span></div>`).join("")
+        : `<div class="list-row"><span class="list-row-sub">No uploads recorded yet</span></div>`;
+    }
+
+    function renderLogs() {
+      const box = document.getElementById("logBox");
+      box.textContent = (state.logs || []).length ? state.logs.join("\n") : "No logs yet.";
+      box.scrollTop = box.scrollHeight;
+    }
+
+    /* ---------------- IDEA EXTRACTOR RENDERING ---------------- */
+    function setIdeaTab(tab) {
+      activeIdeaTab = tab;
+      document.querySelectorAll("[data-idea-tab]").forEach((btn) => {
+        const isOn = btn.dataset.ideaTab === tab;
+        btn.classList.toggle("active", isOn);
+        btn.setAttribute("aria-selected", String(isOn));
+      });
+      renderIdeaWorkspace(tab === "settings");
+    }
+
+    async function fetchTranscriptCached(profileId, videoId) {
+      const cacheKey = `${profileId}:${videoId}`;
+      if (transcriptCache.has(cacheKey)) return transcriptCache.get(cacheKey);
+      const res = await api(`/api/idea/transcript?profile_id=${encodeURIComponent(profileId)}&video_id=${encodeURIComponent(videoId)}`);
+      const text = res.transcript_text || "";
+      if (text) transcriptCache.set(cacheKey, text);
+      return text;
+    }
+
+    function prewarmTranscripts(profileId, items) {
+      for (const it of items.slice(0, 12)) {
+        if (!it.has_transcript) continue;
+        const key = `${profileId}:${it.video_id}`;
+        if (!transcriptCache.has(key)) {
+          fetchTranscriptCached(profileId, it.video_id).catch(() => {});
+        }
+      }
+    }
+
+    function renderIdeaCardHtml(item, isApprovedView) {
+      const peaksHtml = (item.heatmap_peaks || []).length
+        ? `<div class="idea-peaks">
+            <span class="peak-label">Most Replayed:</span>
+            ${item.heatmap_peaks.map(pk => `
+              <button type="button" class="peak-chip" data-copy-peak="${escapeHtml(pk.timestamp + ' - ' + pk.end_timestamp)}" title="Copy peak timestamp">
+                <span>${escapeHtml(pk.timestamp)} (${pk.score_pct}%)</span>
+              </button>
+            `).join("")}
+          </div>`
+        : "";
+
+      const sourcePills = (item.sources || []).slice(0, 2).map(s => {
+        const label = s === "home" ? "Home Feed" : (s === "subscriptions" ? "Subscriptions" : s.replace("search:", "Search: "));
+        return `<span class="pill">${escapeHtml(label)}</span>`;
+      }).join("");
+
+      const statusPill = isApprovedView
+        ? `<span class="pill ok">Approved Safe</span>`
+        : `<span class="pill warn">Unattended</span>`;
+
+      const viralClass = item.virality_score >= 80 ? "gold" : (item.virality_score >= 62 ? "ok" : "cyan");
+      const outlierText = item.outlier_ratio ? ` • ${item.outlier_ratio}x subs` : "";
+      const transBadge = item.has_transcript
+        ? `<span class="pill cyan">Transcript ${item.transcript_lines} lines</span>`
+        : `<span class="pill">No captions</span>`;
+
+      const triageButtons = isApprovedView
+        ? `
+          <button type="button" class="triage-btn undo" data-item-action="unattend" data-vid="${escapeHtml(item.video_id)}" title="Move back to Unattended" aria-label="Move back to Unattended">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          </button>
+          <button type="button" class="triage-btn dismiss" data-item-action="dismiss" data-vid="${escapeHtml(item.video_id)}" title="Delete video" aria-label="Delete video">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        `
+        : `
+          <button type="button" class="triage-btn approve" data-item-action="approve" data-vid="${escapeHtml(item.video_id)}" title="Tick &amp; Keep Safe" aria-label="Approve and keep safe">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+          <button type="button" class="triage-btn dismiss" data-item-action="dismiss" data-vid="${escapeHtml(item.video_id)}" title="Cross &amp; Delete" aria-label="Reject and delete">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        `;
+
+      return `
+        <article class="idea-card">
+          <a class="idea-thumb-wrap" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">
+            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+            <span class="idea-duration-badge">${escapeHtml(item.duration_label)}</span>
+          </a>
+
+          <div class="idea-body">
+            <a class="idea-title" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>
+
+            <div class="idea-subline">
+              <span class="idea-channel">${escapeHtml(item.channel)}</span>
+              <span class="idea-mono">${formatCompactViews(item.view_count)} views • ${formatCompactViews(item.views_per_day)}/day • ${escapeHtml(item.published_label || "Recent")}${escapeHtml(outlierText)}</span>
+            </div>
+
+            <div class="idea-badges">
+              ${statusPill}
+              ${isApprovedView ? renderStarsSvg(item.stars || 2) : ""}
+              <span class="pill ${viralClass}">Virality ${item.virality_score}/100 · ${escapeHtml(item.virality_label)}</span>
+              <span class="pill ok">Shorts: ${escapeHtml(item.clip_reliability)} (${escapeHtml(item.estimated_clips)})</span>
+              ${transBadge}
+              ${sourcePills}
+            </div>
+
+            ${peaksHtml}
+
+            <div class="idea-actions-row">
+              <button type="button" class="btn sm" data-copy-link="${escapeHtml(item.url)}">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span>Copy Link</span>
+              </button>
+              <button type="button" class="btn sm primary" data-copy-transcript="${escapeHtml(item.video_id)}">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy Transcript</span>
+              </button>
+              <button type="button" class="btn sm" data-view-transcript="${escapeHtml(item.video_id)}">
+                <span>Read Transcript</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="triage-col">
+            ${triageButtons}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderIdeaFeed(pid, item) {
+      const container = document.getElementById("ideaFeedView");
+      const isApprovedView = activeIdeaTab === "approved";
+      const list = isApprovedView ? (item.approved_items || []) : (item.unattended_items || []);
+      prewarmTranscripts(pid, list);
+
+      if (!list.length) {
+        container.innerHTML = isApprovedView
+          ? `
+            <div class="empty-state">
+              <h3>No approved videos saved yet</h3>
+              <p>Review the Unattended feed and click the green Check button on any video you want to keep safe for clipping.</p>
+              <button type="button" class="btn primary" id="emptyGoUnattendedBtn">Go to Unattended Feed</button>
+            </div>
+          `
+          : `
+            <div class="empty-state">
+              <h3>No unattended videos waiting</h3>
+              <p>Open this Chrome profile to sign in and subscribe to channels in your niche, or click Scrape Now to pull long videos (${item.min_duration_minutes || 23}m+) with transcripts &amp; virality scores.</p>
+              <button type="button" class="btn primary" id="emptyScrapeBtn">Scrape Now</button>
+            </div>
+          `;
+        const goBtn = document.getElementById("emptyGoUnattendedBtn");
+        if (goBtn) goBtn.onclick = () => setIdeaTab("unattended");
+        const scBtn = document.getElementById("emptyScrapeBtn");
+        if (scBtn) scBtn.onclick = () => triggerIdeaScrape();
+        return;
+      }
+
+      if (isApprovedView) {
+        container.innerHTML = `
+          <section class="tier-section">
+            <div class="tier-header">
+              <div class="tier-title-wrap">
+                <span class="tier-title">Approved &amp; Protected Videos</span>
+                <span class="tier-range">Kept safe until you click Clear Approved Data</span>
+              </div>
+              <span class="tier-count">${list.length} saved</span>
+            </div>
+            <div class="idea-list">
+              ${list.map(v => renderIdeaCardHtml(v, true)).join("")}
+            </div>
+          </section>
+        `;
+      } else {
+        let htmlOut = "";
+        for (const t of TIER_META) {
+          const group = list.filter(v => v.tier === t.key);
+          if (!group.length) continue;
+          const rangeText = t.key === "decent" ? `${item.min_duration_minutes || 23}m – 1h` : t.range;
+          htmlOut += `
+            <section class="tier-section tier-${t.key}">
+              <div class="tier-header">
+                <div class="tier-title-wrap">
+                  <span class="tier-title">${escapeHtml(t.label)}</span>
+                  ${renderStarsSvg(t.stars)}
+                  <span class="tier-range">${escapeHtml(rangeText)}</span>
+                </div>
+                <span class="tier-count">${group.length} video(s)</span>
+              </div>
+              <div class="idea-list">
+                ${group.map(v => renderIdeaCardHtml(v, false)).join("")}
+              </div>
+            </section>
+          `;
+        }
+        container.innerHTML = htmlOut;
+      }
+
+      wireIdeaCardEvents(pid, list);
+    }
+
+    function wireIdeaCardEvents(pid, list) {
+      const container = document.getElementById("ideaFeedView");
+      container.querySelectorAll("[data-copy-link]").forEach((btn) => {
+        btn.onclick = async () => {
+          await copyToClipboard(btn.dataset.copyLink, btn, "Link Copied!");
+          showToast("Video link copied!", 1800);
+        };
+      });
+
+      container.querySelectorAll("[data-copy-peak]").forEach((btn) => {
+        btn.onclick = async () => {
+          await copyToClipboard(btn.dataset.copyPeak, btn, "Copied!");
+          showToast(`Timestamp copied: ${btn.dataset.copyPeak}`, 1800);
+        };
+      });
+
+      container.querySelectorAll("[data-copy-transcript]").forEach((btn) => {
+        btn.onclick = async () => {
+          const vid = btn.dataset.copyTranscript;
+          const cacheKey = `${pid}:${vid}`;
+          if (transcriptCache.has(cacheKey)) {
+            await copyToClipboard(transcriptCache.get(cacheKey), btn, "Transcript Copied!");
+            showToast("Timestamped transcript copied!", 2200);
+            return;
+          }
+          const span = btn.querySelector("span");
+          const prev = span.textContent;
+          span.textContent = "Fetching...";
+          btn.disabled = true;
+          try {
+            const text = await fetchTranscriptCached(pid, vid);
+            if (!text) {
+              showToast("No Hindi/English captions found for this video.", 3200);
+              span.textContent = prev;
+            } else {
+              await copyToClipboard(text, btn, "Transcript Copied!");
+              showToast("Timestamped transcript copied!", 2200);
+            }
+          } catch (err) {
+            showToast(err.message);
+            span.textContent = prev;
+          } finally {
+            btn.disabled = false;
+          }
+        };
+      });
+
+      container.querySelectorAll("[data-view-transcript]").forEach((btn) => {
+        btn.onclick = async () => {
+          const vid = btn.dataset.viewTranscript;
+          const item = list.find(x => x.video_id === vid);
+          openTranscriptModal(pid, vid, item ? item.title : "Transcript");
+        };
+      });
+
+      container.querySelectorAll("[data-item-action]").forEach((btn) => {
+        btn.onclick = async () => {
+          const vid = btn.dataset.vid;
+          const action = btn.dataset.itemAction;
+          btn.disabled = true;
+          try {
+            await api("/api/idea/item", "POST", { profile_id: pid, video_id: vid, action });
+            await refresh(false);
+            if (action === "approve") showToast("Saved to Approved Safe!", 1800);
+            else if (action === "dismiss") showToast("Deleted from feed.", 1800);
+            else showToast("Moved back to Unattended.", 1800);
+          } catch (err) {
+            showToast(err.message);
+            btn.disabled = false;
+          }
+        };
+      });
+    }
+
+    async function openTranscriptModal(pid, vid, title) {
+      const modal = document.getElementById("transcriptModal");
+      const bodyEl = document.getElementById("modalBody");
+      const searchEl = document.getElementById("modalSearchInput");
+      document.getElementById("modalTitle").textContent = title || "Transcript";
+      searchEl.value = "";
+      activeModalText = "";
+      bodyEl.textContent = "Loading timestamped transcript...";
+      modal.classList.remove("hidden");
+
+      try {
+        const text = await fetchTranscriptCached(pid, vid);
+        activeModalText = text || "No captions available for this video.";
+        bodyEl.textContent = activeModalText;
+      } catch (err) {
+        bodyEl.textContent = `Error: ${err.message}`;
+      }
+    }
+
+    function fillIdeaForm(pid, item) {
+      document.getElementById("iName").value = item.name || "";
+      document.getElementById("iMinDur").value = item.min_duration_minutes ?? 23;
+      document.getElementById("iMaxRes").value = item.max_results_per_run ?? 24;
+      document.getElementById("iNotes").value = item.niche_notes || "";
+      document.getElementById("iSrcHome").checked = item.scrape_home !== false;
+      document.getElementById("iSrcSubs").checked = item.scrape_subscriptions !== false;
+      document.getElementById("iSrcSearch").checked = item.scrape_search !== false;
+      document.getElementById("iFetchTrans").checked = item.fetch_transcripts !== false;
+      document.getElementById("iKeywords").value = (item.keywords || []).join("\n");
+      document.getElementById("iProfileDir").value = item.profile_dir || "";
+    }
+
+    function renderIdeaWorkspace(refillForm = true) {
+      const pid = currentId();
+      const map = state.idea_profiles || {};
+      if (!pid || !map[pid]) return;
+      const item = map[pid];
+
+      document.getElementById("ideaTitle").textContent = item.name || pid;
+      let statusPart = "";
+      if (item.running_job) statusPart = ` • Status: ${item.running_job}`;
+      else if (item.last_status && item.last_status.status === "error") statusPart = ` • Error: ${item.last_status.message}`;
+
+      document.getElementById("ideaSub").textContent =
+        `ID: ${pid} • Chrome: ${item.profile_initialized ? "Ready" : "Needs training/login"} • ` +
+        `Min: ${item.min_duration_minutes || 23}m` + statusPart;
+
+      const scrapeBtn = document.getElementById("ideaScrapeBtn");
+      const scrapeLabel = document.getElementById("ideaScrapeLabel");
+      if (item.running_job && item.running_job.includes("Scraping")) {
+        scrapeBtn.disabled = true;
+        scrapeLabel.textContent = "Scraping...";
+      } else {
+        scrapeBtn.disabled = false;
+        scrapeLabel.textContent = "Scrape Now";
+      }
+
+      document.getElementById("mIdeaUnattended").textContent = String(item.unattended_count || 0);
+      document.getElementById("mIdeaUnattendedSub").textContent =
+        `${item.top_notch_count || 0} Top Notch • ${item.premium_count || 0} Premium`;
+      document.getElementById("mIdeaApproved").textContent = String(item.approved_count || 0);
+      document.getElementById("mIdeaMinDur").textContent = `${item.min_duration_minutes || 23}m+`;
+      document.getElementById("mIdeaLastRun").textContent = item.last_scraped_at
+        ? item.last_scraped_at.replace("T", " ").slice(5, 16)
+        : "Not run yet";
+      document.getElementById("mIdeaLastRunSub").textContent = item.last_scrape_summary || "Ready to scrape";
+
+      document.getElementById("tabUnattendedCount").textContent = String(item.unattended_count || 0);
+      document.getElementById("tabApprovedCount").textContent = String(item.approved_count || 0);
+      document.getElementById("dismissedCountVal").textContent = String(item.dismissed_count || 0);
+
+      const showFeed = activeIdeaTab !== "settings";
+      document.getElementById("ideaFeedView").classList.toggle("hidden", !showFeed);
+      document.getElementById("ideaSettingsView").classList.toggle("hidden", showFeed);
+      document.getElementById("copyAllApprovedBtn").classList.toggle("hidden", activeIdeaTab !== "approved");
+      document.getElementById("clearUnattendedBtn").classList.toggle("hidden", activeIdeaTab === "approved");
+      document.getElementById("clearApprovedBtn").classList.toggle("hidden", activeIdeaTab === "unattended");
+
+      if (showFeed) {
+        renderIdeaFeed(pid, item);
+      } else if (refillForm) {
+        fillIdeaForm(pid, item);
+      }
+
+      const logEl = document.getElementById("ideaLogBox");
+      logEl.textContent = (state.idea_logs || []).length ? state.idea_logs.join("\n") : "No scraper logs yet.";
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function renderAll(refillForm = true) {
+      if (!state) return;
+
+      document.getElementById("badgeYoutube").textContent = String(Object.keys(state.channels || {}).length);
+      document.getElementById("badgeInstagram").textContent = String(Object.keys(state.meta_accounts || {}).length);
+      const ideaProfiles = state.idea_profiles || {};
+      const totalIdeaCount = Object.values(ideaProfiles).reduce(
+        (acc, p) => acc + (p.unattended_count || 0) + (p.approved_count || 0),
+        0
+      );
+      document.getElementById("badgeExtractYoutube").textContent = totalIdeaCount > 0
+        ? String(totalIdeaCount)
+        : String(Object.keys(ideaProfiles).length);
+
+      const isUploadSupported = activePlatform === "youtube" || activePlatform === "instagram";
+      const isExtractYoutube = activePlatform === "extract_youtube";
+
+      document.getElementById("activeWorkspace").classList.toggle("hidden", !isUploadSupported);
+      document.getElementById("extractorWorkspace").classList.toggle("hidden", !isExtractYoutube);
+      document.getElementById("comingSoonWorkspace").classList.toggle("hidden", isUploadSupported || isExtractYoutube);
+
+      renderAccountsSidebar();
+
+      if (isExtractYoutube) {
+        renderIdeaWorkspace(refillForm);
+        return;
+      }
+
+      if (!isUploadSupported) {
+        const meta = PLATFORM_META[activePlatform];
+        document.getElementById("comingSoonTitle").textContent = meta.title.replace("Accounts", "Automation");
+        document.getElementById("comingSoonDesc").textContent = meta.desc;
+        return;
+      }
+
+      const id = currentId();
+      const map = currentMap();
+      if (!id || !map[id]) return;
+      const item = map[id];
+
+      if (refillForm) {
+        fillForm(id, item);
+      } else {
+        updateSummaryAndHeader(id, item);
+        const startEl = document.getElementById("fStartDate");
+        const slotEl = document.getElementById("fSlotIdx");
+        const serverStart = item.publish_start_date || "";
+        const serverSlot = String(item.schedule_slot_index ?? 0);
+        if (document.activeElement !== startEl && startEl.value === lastSyncedStartDate) startEl.value = serverStart;
+        if (document.activeElement !== slotEl && slotEl.value === lastSyncedSlotIdx) slotEl.value = serverSlot;
+        lastSyncedStartDate = serverStart;
+        lastSyncedSlotIdx = serverSlot;
+      }
+
+      renderLists(item);
+      renderLogs();
+    }
+
+    async function refresh(refillForm = false) {
+      try {
+        state = await api("/api/state");
+        renderAll(refillForm);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function saveCurrentProfile() {
+      const id = currentId();
+      if (!id) return;
+      if (isExtractorPlatform()) {
+        const res = await api("/api/idea/save", "POST", {
+          profile_id: id,
+          name: document.getElementById("iName").value,
+          min_duration_minutes: Number(document.getElementById("iMinDur").value),
+          max_results_per_run: Number(document.getElementById("iMaxRes").value),
+          niche_notes: document.getElementById("iNotes").value,
+          scrape_home: document.getElementById("iSrcHome").checked,
+          scrape_subscriptions: document.getElementById("iSrcSubs").checked,
+          scrape_search: document.getElementById("iSrcSearch").checked,
+          fetch_transcripts: document.getElementById("iFetchTrans").checked,
+          keywords: document.getElementById("iKeywords").value,
+          profile_dir: document.getElementById("iProfileDir").value,
+        });
+        showToast(res.message);
+        await refresh(true);
+        return;
+      }
+
+      const common = {
+        name: document.getElementById("fName").value,
+        schedule_time: document.getElementById("fSchedule").value,
+        quantity_per_run: Number(document.getElementById("fQty").value),
+        batch_size: Number(document.getElementById("fBatch").value),
+        visibility: document.getElementById("fVisibility").value,
+        publish_start_date: document.getElementById("fStartDate").value,
+        publish_slots: document.getElementById("fSlots").value,
+        schedule_slot_index: Number(document.getElementById("fSlotIdx").value),
+        after_upload: document.getElementById("fAfter").value,
+        sort_order: document.getElementById("fSort").value,
+        video_folder: document.getElementById("fFolder").value,
+        thumbnail_folder: document.getElementById("fThumbFolder").value,
+        profile_dir: document.getElementById("fProfile").value,
+        default_description: document.getElementById("fDesc").value,
+      };
+
+      let res;
+      if (activePlatform === "instagram") {
+        res = await api("/api/meta/save", "POST", {
+          account_id: id,
+          ...common,
+          meta_business_url: document.getElementById("fMetaUrl").value,
+          max_days_ahead: Number(document.getElementById("fMaxDays").value),
+          post_to: document.getElementById("fPostTo").value,
+        });
+      } else {
+        res = await api("/api/channel/save", "POST", {
+          channel_id: id,
+          ...common,
+          made_for_kids: document.getElementById("fKids").value === "true",
+        });
+      }
+      showToast(res.message);
+      await refresh(true);
+    }
+
+    async function runAction(action) {
+      const id = currentId();
+      const endpoint = activePlatform === "instagram" ? "/api/meta/action" : "/api/channel/action";
+      const payload = activePlatform === "instagram"
+        ? { account_id: id, action }
+        : { channel_id: id, action };
+      const res = await api(endpoint, "POST", payload);
+      showToast(res.output || res.message, action === "dry_run" ? 9000 : 4500);
+      await refresh(false);
+    }
+
+    async function triggerIdeaScrape() {
+      const pid = currentId();
+      if (!pid) return;
+      if (activeIdeaTab === "settings") await saveCurrentProfile();
+      const res = await api("/api/idea/action", "POST", { profile_id: pid, action: "scrape_now" });
+      showToast(res.message);
+      await refresh(false);
+    }
+
+    async function pickFolder(inputId, title) {
+      const input = document.getElementById(inputId);
+      const res = await api("/api/pick-folder", "POST", { current_path: input.value, title });
+      if (res.path) {
+        input.value = res.path;
+        await saveCurrentProfile();
+      }
+    }
+
+    document.querySelectorAll(".platform-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setPlatform(btn.dataset.platform));
+    });
+
+    document.querySelectorAll("[data-idea-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => setIdeaTab(btn.dataset.ideaTab));
+    });
+
+    document.getElementById("backToMainBtn").onclick = () => setPlatform("youtube");
+
+    document.querySelectorAll(".preset-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.getElementById("fSlots").value = chip.dataset.slots;
+      });
+    });
+
+    document.getElementById("enableSharedDeleteBtn").onclick = async () => {
+      try {
+        const folder = document.getElementById("fFolder").value;
+        const res = await api("/api/shared/enable", "POST", { video_folder: folder });
+        showToast(res.message);
+        await refresh(true);
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    document.getElementById("pickVideoFolderBtn").onclick = () =>
+      pickFolder("fFolder", "Select Video Folder").catch(e => showToast(e.message));
+    document.getElementById("pickThumbFolderBtn").onclick = () =>
+      pickFolder("fThumbFolder", "Select Cover / Thumbnail Folder").catch(e => showToast(e.message));
+    document.getElementById("pickProfileFolderBtn").onclick = () =>
+      pickFolder("fProfile", "Select Chrome Profile Folder").catch(e => showToast(e.message));
+    document.getElementById("pickIdeaProfileBtn").onclick = () =>
+      pickFolder("iProfileDir", "Select Scraper Chrome Profile Folder").catch(e => showToast(e.message));
+
+    document.getElementById("saveBtn").onclick = () => saveCurrentProfile().catch(e => showToast(e.message));
+    document.getElementById("saveIdeaBtn").onclick = () => saveCurrentProfile().catch(e => showToast(e.message));
+    document.getElementById("loginBtn").onclick = () => runAction("login").catch(e => showToast(e.message));
+
+    document.getElementById("ideaLoginBtn").onclick = async () => {
+      try {
+        const pid = currentId();
+        const res = await api("/api/idea/action", "POST", { profile_id: pid, action: "login" });
+        showToast(res.message, 6000);
+        await refresh(false);
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    document.getElementById("ideaScrapeBtn").onclick = () =>
+      triggerIdeaScrape().catch(e => showToast(e.message));
+
+    document.getElementById("clearUnattendedBtn").onclick = async () => {
+      const pid = currentId();
+      if (!pid) return;
+      try {
+        const res = await api("/api/idea/clear", "POST", { profile_id: pid, scope: "unattended" });
+        showToast(res.message);
+        await refresh(false);
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    document.getElementById("clearApprovedBtn").onclick = async () => {
+      const pid = currentId();
+      if (!pid) return;
+      const item = currentMap()[pid];
+      if (!item || !item.approved_count) {
+        showToast("No approved items to clear.");
+        return;
+      }
+      if (!confirm(`Clear all ${item.approved_count} Approved Safe video(s)? Your Chrome profile & YouTube algorithm stay untouched.`)) return;
+      try {
+        const res = await api("/api/idea/clear", "POST", { profile_id: pid, scope: "approved" });
+        showToast(res.message);
+        await refresh(false);
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    document.getElementById("resetDismissedBtn").onclick = async () => {
+      const pid = currentId();
+      if (!pid) return;
+      try {
+        const res = await api("/api/idea/clear", "POST", { profile_id: pid, scope: "dismissed" });
+        showToast(res.message);
+        await refresh(false);
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    document.getElementById("copyAllApprovedBtn").onclick = async () => {
+      const pid = currentId();
+      const item = currentMap()[pid];
+      const links = (item?.approved_items || []).map(v => v.url).join("\n");
+      if (!links) {
+        showToast("No approved links to copy.");
+        return;
+      }
+      await copyToClipboard(links, document.getElementById("copyAllApprovedBtn"), "Copied All!");
+      showToast(`Copied ${(item.approved_items || []).length} approved link(s)!`, 2200);
+    };
+
+    document.getElementById("closeModalBtn").onclick = () => {
+      document.getElementById("transcriptModal").classList.add("hidden");
+    };
+    document.getElementById("transcriptModal").addEventListener("click", (e) => {
+      if (e.target.id === "transcriptModal") e.currentTarget.classList.add("hidden");
+    });
+    document.getElementById("modalSearchInput").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const bodyEl = document.getElementById("modalBody");
+      if (!q) {
+        bodyEl.textContent = activeModalText;
+        return;
+      }
+      const filtered = activeModalText.split("\n").filter(line => line.toLowerCase().includes(q));
+      bodyEl.textContent = filtered.length ? filtered.join("\n") : `No transcript lines match "${e.target.value}".`;
+    });
+    document.getElementById("modalCopyBtn").onclick = async () => {
+      const shown = document.getElementById("modalBody").textContent;
+      await copyToClipboard(shown, document.getElementById("modalCopyBtn"), "Copied!");
+      showToast("Transcript copied to clipboard!", 2000);
+    };
+
+    document.getElementById("dryRunBtn").onclick = async () => {
+      try { await saveCurrentProfile(); await runAction("dry_run"); }
+      catch (e) { showToast(e.message); }
+    };
+    document.getElementById("runNowBtn").onclick = async () => {
+      try { await saveCurrentProfile(); await runAction("run_now"); }
+      catch (e) { showToast(e.message); }
+    };
+    document.getElementById("runAllBtn").onclick = async () => {
+      try {
+        if (isExtractorPlatform()) {
+          const res = await api("/api/idea/action", "POST", { action: "scrape_all" });
+          showToast(res.message);
+          await refresh(false);
+          return;
+        }
+        await saveCurrentProfile();
+        await runAction("run_all");
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+    document.getElementById("scheduleBtn").onclick = async () => {
+      try {
+        await saveCurrentProfile();
+        const item = currentMap()[currentId()];
+        await runAction(item.schedule_installed ? "uninstall_schedule" : "install_schedule");
+        await refresh(true);
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+    document.getElementById("addAccountBtn").onclick = async () => {
+      const hint = activePlatform === "instagram"
+        ? "ig_2"
+        : (activePlatform === "extract_youtube" ? "scraper_4" : "channel_4");
+      const label = activePlatform === "extract_youtube" ? "Idea Scraper profile" : activePlatform + " profile";
+      const id = prompt(`Enter new ${label} ID (e.g. ${hint}):`);
+      if (!id) return;
+      const cleanId = id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+      if (!cleanId) return;
+      if (activePlatform === "instagram") {
+        await api("/api/meta/save", "POST", { account_id: cleanId, name: cleanId });
+      } else if (activePlatform === "extract_youtube") {
+        await api("/api/idea/save", "POST", { profile_id: cleanId, name: cleanId });
+      } else {
+        await api("/api/channel/save", "POST", { channel_id: cleanId, name: cleanId });
+      }
+      activeIds[activePlatform] = cleanId;
+      await refresh(true);
+      showToast(`Added ${cleanId}`);
+    };
+
+    refresh(true);
+    setInterval(() => refresh(false), 3000);
+  </script>
+</body>
+</html>

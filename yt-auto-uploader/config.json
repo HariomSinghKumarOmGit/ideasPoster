@@ -1,0 +1,18 @@
+{
+  "video_folder": "/Users/hariomsingh/Desktop/costome thumbnial/yt-auto-uploader/videos_to_upload",
+  "uploaded_folder": "/Users/hariomsingh/Desktop/costome thumbnial/yt-auto-uploader/uploaded_videos",
+  "quantity_per_run": 2,
+  "schedule_time": "18:00",
+  "privacy_status": "private",
+  "category_id": "25",
+  "made_for_kids": false,
+  "default_tags": [
+    "TheUnfilteredDesk",
+    "Podcast",
+    "Commentary"
+  ],
+  "default_description": "Unfiltered takes on Politics, Finance, and everything in between.\n\nSubscribe to The Unfiltered Desk for daily clips & live Q&A.",
+  "move_after_upload": true,
+  "sort_order": "oldest_first",
+  "supported_extensions": [".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"]
+}

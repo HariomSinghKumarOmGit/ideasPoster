@@ -1,0 +1,57 @@
+{
+  "browser_channel": "chrome",
+  "headless": false,
+  "profiles": {
+    "scraper_1": {
+      "name": "Education & Geopolitics",
+      "niche_notes": "Educational deep dives, how AI is changing the future, editing breakdowns, geopolitics (Hindi & English).",
+      "profile_dir": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/profiles/scraper_1",
+      "min_duration_minutes": 23,
+      "max_results_per_run": 24,
+      "scrape_home": true,
+      "scrape_subscriptions": true,
+      "scrape_search": true,
+      "fetch_transcripts": true,
+      "keywords": [
+        "geopolitics podcast full episode",
+        "how AI will change the future documentary full",
+        "video editing full course tutorial",
+        "world history geopolitics marathon documentary"
+      ]
+    },
+    "scraper_2": {
+      "name": "GTA 5 & Gaming",
+      "niche_notes": "GTA 5 funny clips, RP highlights, Spider-Man moments, gaming news & creator VODs (Hindi & English).",
+      "profile_dir": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/profiles/scraper_2",
+      "min_duration_minutes": 23,
+      "max_results_per_run": 24,
+      "scrape_home": true,
+      "scrape_subscriptions": true,
+      "scrape_search": true,
+      "fetch_transcripts": true,
+      "keywords": [
+        "GTA 5 funny moments full stream VOD",
+        "GTA RP full stream highlights 5 hours",
+        "Spider-Man full gameplay movie funny",
+        "gaming news podcast full episode"
+      ]
+    },
+    "scraper_3": {
+      "name": "Podcasts & Stand-Up",
+      "niche_notes": "Financial podcasts, AI findings, comedy podcasts, stand-up specials & viral interviews (Hindi & English).",
+      "profile_dir": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/profiles/scraper_3",
+      "min_duration_minutes": 23,
+      "max_results_per_run": 24,
+      "scrape_home": true,
+      "scrape_subscriptions": true,
+      "scrape_search": true,
+      "fetch_transcripts": true,
+      "keywords": [
+        "finance podcast hindi full episode",
+        "3 hour podcast AI technology full",
+        "comedy podcast full episode 3 hours",
+        "stand up comedy marathon compilation full"
+      ]
+    }
+  }
+}
