@@ -453,8 +453,15 @@ def _open_reels_composer(page, account_id: str, account_cfg: dict[str, Any], log
             f"Meta Business Suite is not signed in for '{account_id}'. Click 'Sign In Chrome' first."
         )
 
-    # Check if composer loaded directly (Add video button or file input present)
-    if page.locator("input[type='file']").count() > 0:
+    # Check if composer loaded directly (Add Video button or file input present)
+    add_video_selectors = (
+        "[role='button']:has-text('Add Video')",
+        "button:has-text('Add Video')",
+        "[role='button']:has-text('Add video')",
+        "button:has-text('Add video')",
+    )
+    if page.locator("input[type='file']").count() > 0 or _first_visible(page, add_video_selectors) is not None:
+        logger.info("[meta:%s] Opened Meta Reels composer.", account_id)
         return
 
     # Fallback: open main Meta Business Suite page and click 'Create reel'
@@ -480,7 +487,12 @@ def _open_reels_composer(page, account_id: str, account_cfg: dict[str, Any], log
             "Could not find 'Create reel' on Meta Business Suite. Verify Meta Business URL and sign-in."
         )
     create_reel_btn.click()
-    page.locator("input[type='file']").first.wait_for(state="attached", timeout=30000)
+    for _ in range(30):
+        if page.locator("input[type='file']").count() > 0 or _first_visible(page, add_video_selectors) is not None:
+            break
+        time.sleep(1.0)
+    else:
+        raise RuntimeError("Timed out waiting for Meta Reels composer ('Add Video' or file input).")
     logger.info("[meta:%s] Opened Meta Reels composer.", account_id)
 
 
@@ -617,8 +629,23 @@ def upload_single_reel(
     _select_post_to_targets(page, meta["post_to"], logger)
 
     # Upload video file
-    video_input = page.locator("input[type='file']").first
-    video_input.set_input_files(str(video_path))
+    if page.locator("input[type='file']").count() > 0:
+        page.locator("input[type='file']").first.set_input_files(str(video_path))
+    else:
+        add_video_btn = _first_visible(
+            page,
+            (
+                "[role='button']:has-text('Add Video')",
+                "button:has-text('Add Video')",
+                "[role='button']:has-text('Add video')",
+                "button:has-text('Add video')",
+            ),
+        )
+        if add_video_btn is None:
+            raise RuntimeError("Could not find 'Add Video' button or file input in Meta Reels composer.")
+        with page.expect_file_chooser(timeout=15000) as fc_info:
+            add_video_btn.click()
+        fc_info.value.set_files(str(video_path))
     time.sleep(2.5)
 
     limit_msg = _detect_meta_limit_error(page)
