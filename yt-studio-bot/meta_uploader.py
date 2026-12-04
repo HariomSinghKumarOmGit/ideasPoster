@@ -680,16 +680,19 @@ def upload_single_reel(
                 logger.warning("[meta:%s] Could not attach cover image %s: %s", account_id, thumbnail.name, exc)
 
     # Advance through Meta Reels steps ("Next" until "Schedule" / "Share" step)
-    for _ in range(4):
+    for step_idx in range(10):
         sched_visible = _first_visible(
             page,
             (
                 "[role='radio']:has-text('Schedule')",
                 "div[role='button']:has-text('Schedule')",
+                "button:has-text('Schedule')",
                 "button:has-text('Share now')",
+                "[role='button']:has-text('Share now')",
             ),
         )
         if sched_visible is not None:
+            logger.info("[meta:%s] Reached Share/Schedule step.", account_id)
             break
         next_btn = _first_visible(
             page,
@@ -699,19 +702,46 @@ def upload_single_reel(
             ),
         )
         if next_btn is None:
+            logger.info("[meta:%s] No 'Next' button visible (step %d); moving to Share/Schedule.", account_id, step_idx)
             break
-        # Wait briefly if Next is disabled while video uploads
-        for _ in range(180):
-            aria_dis = (next_btn.get_attribute("aria-disabled") or "").lower()
-            dis = next_btn.get_attribute("disabled")
-            if dis is None and aria_dis != "true":
+        # Wait if Next is disabled while video uploads/processes
+        for wait_idx in range(180):
+            try:
+                state = next_btn.evaluate(
+                    """el => {
+                        const st = getComputedStyle(el);
+                        return {
+                            disabled: Boolean(el.disabled),
+                            ariaDisabled: el.getAttribute('aria-disabled'),
+                            ancestorAriaDisabled: Boolean(el.closest('[aria-disabled="true"]')),
+                            pointerEvents: st.pointerEvents,
+                            cursor: st.cursor,
+                            opacity: parseFloat(st.opacity || '1'),
+                            bg: st.backgroundColor,
+                        };
+                    }"""
+                )
+                is_enabled = (
+                    not state["disabled"]
+                    and state["ariaDisabled"] != "true"
+                    and not state["ancestorAriaDisabled"]
+                    and state["pointerEvents"] != "none"
+                    and state["cursor"] != "not-allowed"
+                )
+            except Exception as exc:
+                state = {"error": str(exc)}
+                is_enabled = False
+            if wait_idx % 10 == 0:
+                logger.info("[meta:%s] Next btn state (step %d, wait %d): %s", account_id, step_idx, wait_idx, state)
+            if is_enabled:
                 break
             limit_msg = _detect_meta_limit_error(page)
             if limit_msg:
                 raise MetaBufferFullError(limit_msg)
             time.sleep(2)
+        logger.info("[meta:%s] Clicking 'Next' (step %d)...", account_id, step_idx)
         next_btn.click()
-        time.sleep(2.0)
+        time.sleep(2.5)
 
     # Set Schedule datetime or Share now
     if meta["visibility"] == "schedule" and publish_dt is not None:
