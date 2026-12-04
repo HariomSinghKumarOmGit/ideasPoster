@@ -1,0 +1,129 @@
+{
+  "browser_channel": "chrome",
+  "headless": false,
+  "profiles": {
+    "news_en": {
+      "name": "English: Indian & Global Juicy News",
+      "language": "en",
+      "niche_notes": "Juicy Indian, global, political & high-interaction news for English-speaking Indian audience.",
+      "profile_dir": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/profiles/news_en",
+      "export_folder": "/Users/hariomsingh/Desktop/IGnews automator/extracted_news",
+      "top_count": 12,
+      "schedule_time": "07:00",
+      "auto_export_file": true,
+      "scrape_websites": true,
+      "scrape_chrome_social": true,
+      "email_enabled": false,
+      "email_method": "apple_mail",
+      "email_to": "",
+      "gmail_sender": "",
+      "gmail_app_password": "",
+      "websites": [
+        {
+          "name": "Times of India",
+          "url": "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms"
+        },
+        {
+          "name": "Times of India World",
+          "url": "https://timesofindia.indiatimes.com/rssfeeds/296589292.cms"
+        },
+        {
+          "name": "Indian Express",
+          "url": "https://indianexpress.com/section/india/feed/"
+        },
+        {
+          "name": "Indian Express World",
+          "url": "https://indianexpress.com/section/world/feed/"
+        },
+        {
+          "name": "NDTV India",
+          "url": "https://feeds.feedburner.com/ndtvnews-india-news"
+        },
+        {
+          "name": "NDTV World",
+          "url": "https://feeds.feedburner.com/ndtvnews-world-news"
+        },
+        {
+          "name": "Hindustan Times",
+          "url": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml"
+        },
+        {
+          "name": "News18 Politics",
+          "url": "https://www.news18.com/commonfeeds/v1/eng/rss/politics.xml"
+        },
+        {
+          "name": "Google News India EN",
+          "url": "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en"
+        }
+      ],
+      "social_urls": [
+        "https://x.com/explore/tabs/news",
+        "https://x.com/home",
+        "https://www.reddit.com/r/india/hot/"
+      ]
+    },
+    "news_hi": {
+      "name": "Hindi: UP, Delhi, Haryana & India Juicy News",
+      "language": "hi",
+      "niche_notes": "UP, Delhi, Haryana, elections, politics & viral Indian news in Hindi for high-interaction Reels.",
+      "profile_dir": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/profiles/news_hi",
+      "export_folder": "/Users/hariomsingh/Desktop/IGnews automator/extracted_news",
+      "top_count": 12,
+      "schedule_time": "07:05",
+      "auto_export_file": true,
+      "scrape_websites": true,
+      "scrape_chrome_social": true,
+      "email_enabled": false,
+      "email_method": "apple_mail",
+      "email_to": "",
+      "gmail_sender": "",
+      "gmail_app_password": "",
+      "websites": [
+        {
+          "name": "Aaj Tak",
+          "url": "https://www.aajtak.in/rssfeeds/?id=home"
+        },
+        {
+          "name": "Amar Ujala UP",
+          "url": "https://www.amarujala.com/rss/uttar-pradesh.xml"
+        },
+        {
+          "name": "Amar Ujala Delhi",
+          "url": "https://www.amarujala.com/rss/delhi-ncr.xml"
+        },
+        {
+          "name": "Amar Ujala Haryana",
+          "url": "https://www.amarujala.com/rss/haryana.xml"
+        },
+        {
+          "name": "Live Hindustan UP",
+          "url": "https://api.livehindustan.com/feeds/rss/uttar-pradesh/rssfeed.xml"
+        },
+        {
+          "name": "Live Hindustan NCR",
+          "url": "https://api.livehindustan.com/feeds/rss/ncr/rssfeed.xml"
+        },
+        {
+          "name": "Live Hindustan Haryana",
+          "url": "https://api.livehindustan.com/feeds/rss/haryana/rssfeed.xml"
+        },
+        {
+          "name": "Dainik Jagran",
+          "url": "https://rss.jagran.com/rss/news/national.xml"
+        },
+        {
+          "name": "BBC Hindi",
+          "url": "https://feeds.bbci.co.uk/hindi/rss.xml"
+        },
+        {
+          "name": "Google News India HI",
+          "url": "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi"
+        }
+      ],
+      "social_urls": [
+        "https://x.com/explore/tabs/news",
+        "https://x.com/home"
+      ]
+    }
+  }
+}

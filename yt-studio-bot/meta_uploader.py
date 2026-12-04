@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
+from image_to_reel import convert_images_in_folder, get_pending_images
 from shared_ledger import is_uploaded_by, record_shared_upload
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -759,6 +760,33 @@ def run_account(account_id: str, config: dict[str, Any], logger: logging.Logger,
     quantity = int(cfg.get("quantity_per_run", 50))
     max_days_ahead = max(1, int(cfg.get("max_days_ahead", 28)))
     horizon_dt = datetime.now() + timedelta(days=max_days_ahead)
+
+    watch_folder = str(cfg.get("image_watch_folder") or "").strip()
+    if watch_folder:
+        pending_imgs = get_pending_images(watch_folder)
+        if pending_imgs:
+            reel_dur = float(cfg.get("reel_duration_seconds", 8))
+            if dry_run:
+                logger.info(
+                    "[meta:%s] Found %d Canva image(s) in watch folder '%s' (would convert to %.0fs Reels and delete sources).",
+                    account_id,
+                    len(pending_imgs),
+                    watch_folder,
+                    reel_dur,
+                )
+            else:
+                conv_res = convert_images_in_folder(
+                    watch_folder,
+                    cfg["video_folder"],
+                    duration_seconds=reel_dur,
+                    delete_source=bool(cfg.get("delete_source_images", True)),
+                    logger=logger,
+                )
+                logger.info(
+                    "[meta:%s] Auto-converted %d Canva image(s) into Reels MP4s.",
+                    account_id,
+                    conv_res["converted_count"],
+                )
 
     pending = get_pending_videos(cfg, extensions, account_id=account_id)
     if not pending:

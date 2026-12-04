@@ -17,7 +17,7 @@
       "profile_dir": "/Users/hariomsingh/Desktop/costome thumbnial/yt-studio-bot/profiles/channel_1",
       "quantity_per_run": 75,
       "schedule_time": "18:00",
-      "visibility": "schedule",
+      "visibility": "private",
       "publish_start_date": "2027-01-02",
       "publish_slots": [
         "15:00",
@@ -27,7 +27,7 @@
       "made_for_kids": false,
       "default_description": "Subscribe for more daily Shorts.",
       "after_upload": "delete",
-      "sort_order": "oldest_first",
+      "sort_order": "alphabetical",
       "thumbnail_folder": ""
     },
     "channel_2": {
