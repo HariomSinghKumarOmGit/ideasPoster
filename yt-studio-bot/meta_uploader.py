@@ -34,6 +34,7 @@ LOG_DIR = BASE_DIR / "logs"
 LAUNCHD_PREFIX = "com.metareelsbot"
 THUMBNAIL_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 DEFAULT_META_URL = "https://business.facebook.com/latest/"
+DEFAULT_MAX_REEL_SIZE_MB = 100
 
 META_LIMIT_PATTERNS = (
     "daily limit",
@@ -202,17 +203,96 @@ def clean_title_from_filename(filename: str) -> str:
     return (cleaned.title() if cleaned else "Untitled Reel")[:120]
 
 
+def _probe_video_dimensions(video_path: Path) -> tuple[int, int] | None:
+    """Return (width, height) of the primary video stream using ffprobe, or None on failure."""
+    try:
+        res = subprocess.run(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "stream=width,height",
+                "-of",
+                "json",
+                str(video_path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if res.returncode != 0:
+            return None
+        data = json.loads(res.stdout or "{}")
+        streams = data.get("streams") or []
+        if not streams:
+            return None
+        width = int(streams[0].get("width") or 0)
+        height = int(streams[0].get("height") or 0)
+        if width > 0 and height > 0:
+            return width, height
+    except Exception:
+        return None
+    return None
+
+
+def is_valid_reel_video(
+    video_path: Path,
+    max_size_mb: float = DEFAULT_MAX_REEL_SIZE_MB,
+    logger: logging.Logger | None = None,
+) -> bool:
+    """Return True only if video_path is a vertical 9:16-like Reel within the file size limit."""
+    size_mb = video_path.stat().st_size / (1024 * 1024)
+    if size_mb > max_size_mb:
+        if logger:
+            logger.info(
+                "Skipping %s: file size %.1f MB exceeds %.0f MB limit",
+                video_path.name,
+                size_mb,
+                max_size_mb,
+            )
+        return False
+
+    dims = _probe_video_dimensions(video_path)
+    if dims is None:
+        if logger:
+            logger.warning("Skipping %s: could not probe video dimensions", video_path.name)
+        return False
+
+    width, height = dims
+    ratio = width / height
+    if height <= width or not (0.45 <= ratio <= 0.65):
+        if logger:
+            logger.info(
+                "Skipping %s: %dx%d (ratio %.2f) is not a 9:16 vertical Reel",
+                video_path.name,
+                width,
+                height,
+                ratio,
+            )
+        return False
+
+    return True
+
+
 def get_pending_videos(
     account_cfg: dict[str, Any], extensions: set[str], account_id: str | None = None
 ) -> list[Path]:
-    """Return sorted list of video files pending upload for this Meta account."""
+    """Return sorted list of valid 9:16 Reel video files pending upload for this Meta account."""
     folder = Path(account_cfg["video_folder"]).expanduser()
     folder.mkdir(parents=True, exist_ok=True)
+    log = logging.getLogger("meta_reels_bot") if account_id else None
+    max_size_mb = float(account_cfg.get("max_file_size_mb", DEFAULT_MAX_REEL_SIZE_MB))
 
     videos = [
         p
         for p in folder.iterdir()
-        if p.is_file() and p.suffix.lower() in extensions and not p.name.startswith(".")
+        if p.is_file()
+        and p.suffix.lower() in extensions
+        and not p.name.startswith(".")
+        and is_valid_reel_video(p, max_size_mb=max_size_mb, logger=log)
     ]
 
     if account_id and str(account_cfg.get("after_upload", "shared_delete")).lower() == "shared_delete":
@@ -697,10 +777,15 @@ def upload_single_reel(
         next_btn = _first_visible(
             page,
             (
-                "button:has-text('Next')",
-                "[role='button']:has-text('Next')",
+                "div[role='button']:text-is('Next')",
+                "button:text-is('Next')",
+                "[role='button']:text-is('Next')",
             ),
         )
+        if next_btn is None:
+            exact_btn = page.get_by_role("button", name="Next", exact=True)
+            if exact_btn.count() > 0 and exact_btn.last.is_visible():
+                next_btn = exact_btn.last
         if next_btn is None:
             logger.info("[meta:%s] No 'Next' button visible (step %d); moving to Share/Schedule.", account_id, step_idx)
             break
@@ -733,6 +818,13 @@ def upload_single_reel(
                 is_enabled = False
             if wait_idx % 10 == 0:
                 logger.info("[meta:%s] Next btn state (step %d, wait %d): %s", account_id, step_idx, wait_idx, state)
+            if wait_idx == 15:
+                dbg_shot = LOG_DIR / f"debug_meta_{account_id}_step{step_idx}.png"
+                try:
+                    page.screenshot(path=str(dbg_shot))
+                    logger.info("[meta:%s] Saved debug screenshot: %s", account_id, dbg_shot)
+                except Exception:
+                    pass
             if is_enabled:
                 break
             limit_msg = _detect_meta_limit_error(page)
