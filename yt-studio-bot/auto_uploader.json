@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "min_files": 3,
+  "poll_interval_seconds": 20,
+  "settle_seconds": 8,
+  "cooldown_seconds": 300,
+  "youtube_enabled": true,
+  "instagram_enabled": true
+}

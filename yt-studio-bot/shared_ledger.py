@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import fcntl
 import json
+import subprocess
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -102,10 +103,114 @@ def get_all_profiles() -> list[dict[str, str]]:
                 "name": str(cfg.get("name", aid)),
                 "video_folder": normalize_folder(folder) if folder else "",
                 "after_upload": str(cfg.get("after_upload", "shared_delete")).lower(),
+                "max_file_size_mb": float(cfg.get("max_file_size_mb", 1024.0)),
+                "max_duration_seconds": float(cfg.get("max_duration_seconds", 90.0)),
             }
         )
 
     return profiles
+
+
+def _is_instagram_reel_eligible(
+    video_path: Path,
+    max_size_mb: float = 1024.0,
+    max_duration_sec: float = 90.0,
+) -> bool:
+    """
+    Return False only when ffprobe confirms `video_path` is ineligible for Instagram Reels
+    (e.g. 16:9 / non-9:16 aspect ratio, or over max_size_mb when not trimmable).
+    Fails safe (returns True) if ffprobe is unavailable or fails.
+    """
+    try:
+        res = subprocess.run(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "stream=width,height,duration:stream_tags=rotate:format=duration",
+                "-of",
+                "json",
+                str(video_path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        if res.returncode != 0:
+            return True
+        data = json.loads(res.stdout or "{}")
+        streams = data.get("streams") or []
+        if not streams:
+            return True
+        stream = streams[0]
+        width = int(stream.get("width", 0))
+        height = int(stream.get("height", 0))
+        if width <= 0 or height <= 0:
+            return True
+        rotate = int((stream.get("tags") or {}).get("rotate", 0) or 0)
+        if rotate % 180 != 0:
+            width, height = height, width
+
+        ratio = width / height
+        if not (height > width and 0.50 <= ratio <= 0.65):
+            return False
+
+        duration_sec: float | None = None
+        raw_dur = stream.get("duration") or (data.get("format") or {}).get("duration")
+        if raw_dur is not None:
+            try:
+                parsed = float(raw_dur)
+                if parsed > 0:
+                    duration_sec = parsed
+            except (TypeError, ValueError):
+                pass
+
+        if duration_sec is None or duration_sec <= max_duration_sec:
+            size_mb = video_path.stat().st_size / (1024 * 1024)
+            if size_mb > max_size_mb:
+                return False
+        return True
+    except Exception:
+        return True
+
+
+def _required_keys_for_file(
+    sharing: list[dict[str, Any]],
+    video_path: Path,
+    current_profile_key: str | None = None,
+) -> list[str]:
+    """Return profile keys that must upload `video_path` before shared_delete can remove it."""
+    required_keys: list[str] = []
+    file_exists = video_path.exists()
+    reel_eligible_cache: dict[tuple[float, float], bool] = {}
+
+    for p in sharing:
+        if p["after_upload"] not in ("shared_delete", "delete"):
+            continue
+        key = p["key"]
+        if (
+            p["platform"] == "instagram"
+            and key != current_profile_key
+            and file_exists
+        ):
+            limits = (
+                float(p.get("max_file_size_mb", 1024.0)),
+                float(p.get("max_duration_seconds", 90.0)),
+            )
+            if limits not in reel_eligible_cache:
+                reel_eligible_cache[limits] = _is_instagram_reel_eligible(
+                    video_path, max_size_mb=limits[0], max_duration_sec=limits[1]
+                )
+            if not reel_eligible_cache[limits]:
+                continue
+        required_keys.append(key)
+
+    if current_profile_key and current_profile_key not in required_keys:
+        required_keys.append(current_profile_key)
+    return required_keys
 
 
 def get_profiles_for_folder(folder_path: str | Path) -> list[dict[str, str]]:
@@ -159,13 +264,7 @@ def record_shared_upload(
     """
     folder_key = normalize_folder(folder_path)
     sharing = get_profiles_for_folder(folder_key)
-    required_keys = [
-        p["key"]
-        for p in sharing
-        if p["after_upload"] in ("shared_delete", "delete")
-    ]
-    if profile_key not in required_keys:
-        required_keys.append(profile_key)
+    required_keys = _required_keys_for_file(sharing, video_path, current_profile_key=profile_key)
 
     try:
         file_size = video_path.stat().st_size if video_path.exists() else None
@@ -219,3 +318,82 @@ def remove_ledger_entry(folder_path: str | Path, filename: str) -> None:
             if not folder_entries:
                 ledger.pop(folder_key, None)
             _write_ledger_unlocked(ledger)
+
+
+def reconcile_shared_folder(folder_path: str | Path) -> dict[str, int]:
+    """
+    Prune stale ledger entries and delete any already-uploaded files that are
+    ineligible for remaining peer platforms (e.g. 16:9 videos already uploaded to
+    YouTube in a folder shared with Instagram).
+    """
+    folder_key = normalize_folder(folder_path)
+    folder = Path(folder_key)
+    sharing = get_profiles_for_folder(folder_key)
+    deleted_files = 0
+    pruned_entries = 0
+
+    with _ledger_lock():
+        ledger = _read_ledger_unlocked()
+        folder_entries = ledger.get(folder_key)
+        if not folder_entries:
+            return {"deleted_files": 0, "pruned_entries": 0}
+
+        for fname in list(folder_entries.keys()):
+            video_path = folder / fname
+            if not video_path.exists():
+                folder_entries.pop(fname, None)
+                pruned_entries += 1
+                continue
+
+            entry = folder_entries[fname]
+            uploaded_by = set(entry.get("uploaded_by", []))
+            required_keys = _required_keys_for_file(sharing, video_path)
+            if required_keys and all(k in uploaded_by for k in required_keys):
+                video_path.unlink(missing_ok=True)
+                sidecar = video_path.with_suffix(".json")
+                if sidecar.exists():
+                    sidecar.unlink(missing_ok=True)
+                folder_entries.pop(fname, None)
+                deleted_files += 1
+
+        if not folder_entries:
+            ledger.pop(folder_key, None)
+        if deleted_files or pruned_entries:
+            _write_ledger_unlocked(ledger)
+
+    return {"deleted_files": deleted_files, "pruned_entries": pruned_entries}
+
+
+def record_viral_shared_upload(
+    manifest_id: str,
+    video_path: Path,
+    profile_key: str,
+    required_keys: list[str],
+) -> tuple[bool, list[str], list[str]]:
+    """
+    Track viral multi-platform uploads keyed by manifest_id + video path so
+    shared files are only deleted after every target in the viral batch finishes.
+    """
+    bucket_key = f"viral:{manifest_id}"
+    item_key = str(video_path.expanduser().resolve())
+    unique_required = list(dict.fromkeys(k for k in required_keys if k))
+
+    with _ledger_lock():
+        ledger = _read_ledger_unlocked()
+        bucket = ledger.setdefault(bucket_key, {})
+        entry = bucket.setdefault(item_key, {"uploaded_by": []})
+        uploaded_by: list[str] = list(entry.get("uploaded_by", []))
+        if profile_key not in uploaded_by:
+            uploaded_by.append(profile_key)
+        entry["uploaded_by"] = uploaded_by
+        entry["updated_at"] = datetime.now().isoformat(timespec="seconds")
+
+        missing = [k for k in unique_required if k not in uploaded_by]
+        ready_to_delete = len(missing) == 0
+        if ready_to_delete:
+            bucket.pop(item_key, None)
+            if not bucket:
+                ledger.pop(bucket_key, None)
+
+        _write_ledger_unlocked(ledger)
+        return ready_to_delete, uploaded_by, missing

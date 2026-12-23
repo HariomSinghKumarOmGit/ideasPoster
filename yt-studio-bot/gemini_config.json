@@ -1,0 +1,46 @@
+{
+  "browser_channel": "chrome",
+  "headless": true,
+  "delay_between_videos_sec": 18,
+  "profiles": {
+    "gemini_pro": {
+      "name": "Claude Pro (Primary)",
+      "tier": "pro",
+      "enabled": true,
+      "priority": 1,
+      "preferred_model": "sonnet",
+      "gem_url": "",
+      "profile_dir": "/Users/hariomsingh/Desktop/onelineclips/costome thumbnial/yt-studio-bot/profiles/gemini_pro",
+      "cooldown_until": null,
+      "last_used_at": "2026-12-17T22:56:00",
+      "requests_today": 3,
+      "requests_date": "2026-12-17"
+    },
+    "gemini_free_1": {
+      "name": "Claude Free #1",
+      "tier": "free",
+      "enabled": false,
+      "priority": 2,
+      "preferred_model": "auto",
+      "gem_url": "",
+      "profile_dir": "/Users/hariomsingh/Desktop/onelineclips/costome thumbnial/yt-studio-bot/profiles/gemini_free_1",
+      "cooldown_until": null,
+      "last_used_at": null,
+      "requests_today": 0,
+      "requests_date": ""
+    },
+    "gemini_free_2": {
+      "name": "Claude Free #2",
+      "tier": "free",
+      "enabled": false,
+      "priority": 3,
+      "preferred_model": "auto",
+      "gem_url": "",
+      "profile_dir": "/Users/hariomsingh/Desktop/onelineclips/costome thumbnial/yt-studio-bot/profiles/gemini_free_2",
+      "cooldown_until": null,
+      "last_used_at": null,
+      "requests_today": 0,
+      "requests_date": ""
+    }
+  }
+}

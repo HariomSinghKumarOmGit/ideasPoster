@@ -11,6 +11,7 @@ auto-replenish, and shared-folder multi-platform delete coordination.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import logging
 import plistlib
@@ -18,14 +19,18 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 from image_to_reel import convert_images_in_folder, get_pending_images
-from shared_ledger import is_uploaded_by, record_shared_upload
+from live_preview import PreviewSession, build_chrome_args, build_context_kwargs, notify_macos, resolve_headless
+from schedule_sync import auto_adjust_schedule_from_last_upload, normalize_slot_cursor
+from shared_ledger import is_uploaded_by, record_shared_upload, record_viral_shared_upload
 
 BASE_DIR = Path(__file__).resolve().parent
 META_CONFIG_PATH = BASE_DIR / "meta_accounts.json"
@@ -34,7 +39,10 @@ LOG_DIR = BASE_DIR / "logs"
 LAUNCHD_PREFIX = "com.metareelsbot"
 THUMBNAIL_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 DEFAULT_META_URL = "https://business.facebook.com/latest/"
-DEFAULT_MAX_REEL_SIZE_MB = 100
+DEFAULT_FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
+DEFAULT_FFPROBE = shutil.which("ffprobe") or "/opt/homebrew/bin/ffprobe"
+DEFAULT_MAX_FILE_SIZE_MB = 100.0
+DEFAULT_MAX_DURATION_SECONDS = 89.0
 
 META_LIMIT_PATTERNS = (
     "daily limit",
@@ -71,6 +79,18 @@ def setup_logging() -> logging.Logger:
     return logger
 
 
+@contextmanager
+def _meta_config_lock() -> Iterator[None]:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    lock_path = LOG_DIR / ".meta_accounts.lock"
+    with lock_path.open("a+", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
 def load_meta_config() -> dict[str, Any]:
     """Load meta_accounts.json."""
     if not META_CONFIG_PATH.exists():
@@ -80,9 +100,23 @@ def load_meta_config() -> dict[str, Any]:
 
 
 def save_meta_config(config: dict[str, Any]) -> None:
-    """Persist meta_accounts.json."""
-    with META_CONFIG_PATH.open("w", encoding="utf-8") as f:
-        json.dump(config, f, indent=2)
+    """Persist meta_accounts.json safely with file locking and atomic replace."""
+    with _meta_config_lock():
+        tmp_path = META_CONFIG_PATH.with_suffix(".tmp")
+        with tmp_path.open("w", encoding="utf-8") as f:
+            json.dump(config, f, indent=2)
+        tmp_path.replace(META_CONFIG_PATH)
+
+
+def save_meta_account_config(account_id: str, account_cfg: dict[str, Any]) -> None:
+    """Persist a single Meta account's config without clobbering concurrent account updates."""
+    with _meta_config_lock():
+        latest = load_meta_config()
+        latest.setdefault("accounts", {})[account_id] = account_cfg
+        tmp_path = META_CONFIG_PATH.with_suffix(".tmp")
+        with tmp_path.open("w", encoding="utf-8") as f:
+            json.dump(latest, f, indent=2)
+        tmp_path.replace(META_CONFIG_PATH)
 
 
 def compute_publish_datetime(account_cfg: dict[str, Any], slot_index: int) -> datetime | None:
@@ -203,25 +237,25 @@ def clean_title_from_filename(filename: str) -> str:
     return (cleaned.title() if cleaned else "Untitled Reel")[:120]
 
 
-def _probe_video_dimensions(video_path: Path) -> tuple[int, int] | None:
-    """Return (width, height) of the primary video stream using ffprobe, or None on failure."""
+def _get_video_info(video_path: Path) -> tuple[int, int, float | None] | None:
+    """Return (width, height, duration_sec) of the first video stream, accounting for rotation."""
     try:
         res = subprocess.run(
             [
-                "ffprobe",
+                DEFAULT_FFPROBE,
                 "-v",
                 "error",
                 "-select_streams",
                 "v:0",
                 "-show_entries",
-                "stream=width,height",
+                "stream=width,height,duration:stream_tags=rotate:format=duration",
                 "-of",
                 "json",
                 str(video_path),
             ],
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=15,
         )
         if res.returncode != 0:
             return None
@@ -229,44 +263,57 @@ def _probe_video_dimensions(video_path: Path) -> tuple[int, int] | None:
         streams = data.get("streams") or []
         if not streams:
             return None
-        width = int(streams[0].get("width") or 0)
-        height = int(streams[0].get("height") or 0)
-        if width > 0 and height > 0:
-            return width, height
+        stream = streams[0]
+        width = int(stream.get("width", 0))
+        height = int(stream.get("height", 0))
+        if width <= 0 or height <= 0:
+            return None
+        rotate = int((stream.get("tags") or {}).get("rotate", 0) or 0)
+        if rotate % 180 != 0:
+            width, height = height, width
+
+        duration_sec: float | None = None
+        raw_dur = stream.get("duration") or (data.get("format") or {}).get("duration")
+        if raw_dur is not None:
+            try:
+                parsed = float(raw_dur)
+                if parsed > 0:
+                    duration_sec = parsed
+            except (TypeError, ValueError):
+                pass
+        return width, height, duration_sec
     except Exception:
         return None
-    return None
 
 
-def is_valid_reel_video(
+def _get_video_dimensions(video_path: Path) -> tuple[int, int] | None:
+    """Return (width, height) of the first video stream, accounting for rotation."""
+    info = _get_video_info(video_path)
+    if info is None:
+        return None
+    return info[0], info[1]
+
+
+def is_reel_eligible_video(
     video_path: Path,
-    max_size_mb: float = DEFAULT_MAX_REEL_SIZE_MB,
+    max_size_mb: float = DEFAULT_MAX_FILE_SIZE_MB,
+    max_duration_sec: float = DEFAULT_MAX_DURATION_SECONDS,
     logger: logging.Logger | None = None,
 ) -> bool:
-    """Return True only if video_path is a vertical 9:16-like Reel within the file size limit."""
-    size_mb = video_path.stat().st_size / (1024 * 1024)
-    if size_mb > max_size_mb:
+    """Return True for 9:16 vertical videos (videos > max_duration_sec are trimmed to 89s on upload)."""
+    info = _get_video_info(video_path)
+    if info is None:
         if logger:
-            logger.info(
-                "Skipping %s: file size %.1f MB exceeds %.0f MB limit",
-                video_path.name,
-                size_mb,
-                max_size_mb,
-            )
+            logger.warning("[meta] Skipping %s: could not read video metadata.", video_path.name)
         return False
 
-    dims = _probe_video_dimensions(video_path)
-    if dims is None:
-        if logger:
-            logger.warning("Skipping %s: could not probe video dimensions", video_path.name)
-        return False
-
-    width, height = dims
+    width, height, duration_sec = info
     ratio = width / height
-    if height <= width or not (0.45 <= ratio <= 0.65):
+    # 9:16 is 0.5625; allow a small tolerance (0.50 - 0.65) and reject 16:9 / landscape / square.
+    if not (height > width and 0.50 <= ratio <= 0.65):
         if logger:
             logger.info(
-                "Skipping %s: %dx%d (ratio %.2f) is not a 9:16 vertical Reel",
+                "[meta] Skipping %s: aspect ratio %dx%d (%.2f) is not 9:16 Reels format.",
                 video_path.name,
                 width,
                 height,
@@ -274,26 +321,121 @@ def is_valid_reel_video(
             )
         return False
 
+    # Only reject on file size up front if the video won't be trimmed; overlong videos shrink when chopped.
+    if duration_sec is None or duration_sec <= max_duration_sec:
+        size_mb = video_path.stat().st_size / (1024 * 1024)
+        if size_mb > max_size_mb:
+            if logger:
+                logger.info(
+                    "[meta] Skipping %s: file size %.1f MB exceeds %.1f MB limit.",
+                    video_path.name,
+                    size_mb,
+                    max_size_mb,
+                )
+            return False
+
     return True
 
 
+def prepare_reel_upload_video(
+    video_path: Path,
+    max_duration_sec: float = DEFAULT_MAX_DURATION_SECONDS,
+    max_size_mb: float = DEFAULT_MAX_FILE_SIZE_MB,
+    logger: logging.Logger | None = None,
+) -> tuple[Path, Path | None]:
+    """
+    Return `(upload_path, temp_dir)` for Meta Reels upload.
+
+    If `video_path` exceeds `max_duration_sec`, chops a temporary copy to `max_duration_sec`
+    (default 89s) so the original file on disk remains untouched for YouTube.
+    """
+    info = _get_video_info(video_path)
+    duration_sec = info[2] if info is not None else None
+    if duration_sec is None or duration_sec <= max_duration_sec:
+        return video_path, None
+
+    temp_dir = Path(tempfile.mkdtemp(prefix="meta_reel_trim_"))
+    trimmed_path = temp_dir / f"{video_path.stem}_89s.mp4"
+    if logger:
+        logger.info(
+            "[meta] Chopping %s from %.1fs to %.0fs specifically for Instagram upload...",
+            video_path.name,
+            duration_sec,
+            max_duration_sec,
+        )
+
+    cmd = [
+        DEFAULT_FFMPEG,
+        "-y",
+        "-i",
+        str(video_path),
+        "-t",
+        f"{max_duration_sec:.3f}",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "20",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-movflags",
+        "+faststart",
+        str(trimmed_path),
+    ]
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        if res.returncode != 0 or not trimmed_path.exists() or trimmed_path.stat().st_size <= 0:
+            err_tail = (res.stderr or "").strip()[-400:]
+            raise RuntimeError(f"ffmpeg failed trimming {video_path.name} to {max_duration_sec:.0f}s: {err_tail}")
+        trimmed_mb = trimmed_path.stat().st_size / (1024 * 1024)
+        if trimmed_mb > max_size_mb and logger:
+            logger.warning(
+                "[meta] Trimmed clip %s is %.1f MB (exceeds %.1f MB).",
+                trimmed_path.name,
+                trimmed_mb,
+                max_size_mb,
+            )
+        return trimmed_path, temp_dir
+    except Exception:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise
+
+
 def get_pending_videos(
-    account_cfg: dict[str, Any], extensions: set[str], account_id: str | None = None
+    account_cfg: dict[str, Any],
+    extensions: set[str],
+    account_id: str | None = None,
+    logger: logging.Logger | None = None,
+    min_age_seconds: float = 0.0,
 ) -> list[Path]:
-    """Return sorted list of valid 9:16 Reel video files pending upload for this Meta account."""
+    """Return sorted list of 9:16 portrait video files pending upload for this Meta account."""
     folder = Path(account_cfg["video_folder"]).expanduser()
     folder.mkdir(parents=True, exist_ok=True)
-    log = logging.getLogger("meta_reels_bot") if account_id else None
-    max_size_mb = float(account_cfg.get("max_file_size_mb", DEFAULT_MAX_REEL_SIZE_MB))
 
-    videos = [
-        p
-        for p in folder.iterdir()
-        if p.is_file()
-        and p.suffix.lower() in extensions
-        and not p.name.startswith(".")
-        and is_valid_reel_video(p, max_size_mb=max_size_mb, logger=log)
-    ]
+    max_size_mb = float(account_cfg.get("max_file_size_mb", DEFAULT_MAX_FILE_SIZE_MB))
+    max_duration_sec = float(account_cfg.get("max_duration_seconds", DEFAULT_MAX_DURATION_SECONDS))
+    now = time.time()
+    videos: list[Path] = []
+    for p in folder.iterdir():
+        if not (p.is_file() and p.suffix.lower() in extensions and not p.name.startswith(".")):
+            continue
+        if min_age_seconds > 0:
+            try:
+                st = p.stat()
+                if st.st_size <= 0 or (now - st.st_mtime) < min_age_seconds:
+                    continue
+            except OSError:
+                continue
+        if is_reel_eligible_video(
+            p,
+            max_size_mb=max_size_mb,
+            max_duration_sec=max_duration_sec,
+            logger=logger,
+        ):
+            videos.append(p)
 
     if account_id and str(account_cfg.get("after_upload", "shared_delete")).lower() == "shared_delete":
         profile_key = f"instagram:{account_id}"
@@ -446,8 +588,9 @@ def launch_profile_context(playwright, profile_dir: Path, browser_channel: str, 
         user_data_dir=str(profile_dir),
         channel=browser_channel,
         headless=headless,
-        args=["--disable-blink-features=AutomationControlled"],
+        args=build_chrome_args(headless),
         viewport={"width": 1360, "height": 900},
+        **build_context_kwargs(headless),
     )
 
 
@@ -499,6 +642,18 @@ def _first_visible(page, selectors: tuple[str, ...]):
     return None
 
 
+META_VALIDATION_PATTERNS = (
+    "trim the video",
+    "less than 90 seconds",
+    "couldn't be processed",
+    "could not be processed",
+    "unsupported",
+    "file is too large",
+    "aspect ratio",
+    "something went wrong",
+)
+
+
 def _detect_meta_limit_error(page) -> str | None:
     """Return visible Meta Business Suite limit or error banner text if present."""
     candidates = page.locator("[role='alert'], [aria-live='assertive'], div:has-text('limit')")
@@ -516,6 +671,34 @@ def _detect_meta_limit_error(page) -> str | None:
         lower = text.lower()
         if any(pat in lower for pat in META_LIMIT_PATTERNS):
             return text
+    return None
+
+
+def _detect_meta_validation_error(page) -> str | None:
+    """Return visible Meta Reels inline validation error (e.g. >90s trim warning) if present."""
+    candidates = page.locator("[role='alert'], [aria-live='polite'], span, div")
+    count = min(candidates.count(), 40)
+    # Prefer alerts first
+    alert_loc = page.locator("[role='alert'], [aria-live='assertive'], [aria-live='polite']")
+    for idx in range(min(alert_loc.count(), 15)):
+        el = alert_loc.nth(idx)
+        try:
+            if not el.is_visible():
+                continue
+            text = (el.inner_text() or "").strip()
+        except Exception:
+            continue
+        if text and len(text) <= 250:
+            lower = text.lower()
+            if any(pat in lower for pat in META_VALIDATION_PATTERNS):
+                return text
+    for pat in ("trim the video", "less than 90 seconds", "file is too large", "couldn't be processed"):
+        loc = page.locator(f"text=/{pat}/i").first
+        try:
+            if loc.count() > 0 and loc.is_visible():
+                return (loc.inner_text() or pat).strip()[:250]
+        except Exception:
+            continue
     return None
 
 
@@ -790,6 +973,7 @@ def upload_single_reel(
             logger.info("[meta:%s] No 'Next' button visible (step %d); moving to Share/Schedule.", account_id, step_idx)
             break
         # Wait if Next is disabled while video uploads/processes
+        is_enabled = False
         for wait_idx in range(180):
             try:
                 state = next_btn.evaluate(
@@ -816,6 +1000,8 @@ def upload_single_reel(
             except Exception as exc:
                 state = {"error": str(exc)}
                 is_enabled = False
+                if "has been closed" in str(exc).lower():
+                    raise
             if wait_idx % 10 == 0:
                 logger.info("[meta:%s] Next btn state (step %d, wait %d): %s", account_id, step_idx, wait_idx, state)
             if wait_idx == 15:
@@ -830,10 +1016,19 @@ def upload_single_reel(
             limit_msg = _detect_meta_limit_error(page)
             if limit_msg:
                 raise MetaBufferFullError(limit_msg)
+            val_msg = _detect_meta_validation_error(page)
+            if val_msg:
+                raise RuntimeError(f"Meta Reels rejected '{video_path.name}': {val_msg}")
             time.sleep(2)
+        if not is_enabled:
+            val_msg = _detect_meta_validation_error(page)
+            raise RuntimeError(
+                f"Meta Reels 'Next' button stayed disabled on step {step_idx} for '{video_path.name}'"
+                + (f": {val_msg}" if val_msg else ".")
+            )
         logger.info("[meta:%s] Clicking 'Next' (step %d)...", account_id, step_idx)
         next_btn.click()
-        time.sleep(2.5)
+        time.sleep(1.5)
 
     # Set Schedule datetime or Share now
     if meta["visibility"] == "schedule" and publish_dt is not None:
@@ -937,10 +1132,25 @@ def run_account(account_id: str, config: dict[str, Any], logger: logging.Logger,
                     conv_res["converted_count"],
                 )
 
-    pending = get_pending_videos(cfg, extensions, account_id=account_id)
+    pending = get_pending_videos(cfg, extensions, account_id=account_id, logger=logger, min_age_seconds=8.0)
     if not pending:
         logger.info("[meta:%s] No pending videos in %s", account_id, cfg["video_folder"])
         return
+
+    slot_adj = auto_adjust_schedule_from_last_upload(
+        cfg,
+        LOG_DIR / f"meta_{account_id}_uploaded.json",
+        min_lead_minutes=25,
+    )
+    if slot_adj:
+        save_meta_account_config(account_id, cfg)
+        logger.info(
+            "[meta:%s] Auto-adjusted schedule from last upload to %s (slot #%d -> %s).",
+            account_id,
+            slot_adj["publish_start_date"],
+            slot_adj["schedule_slot_index"],
+            slot_adj["next_publish_dt"].strftime("%Y-%m-%d %H:%M"),
+        )
 
     slot_index = int(cfg.get("schedule_slot_index", 0))
     target_videos = pending[:quantity]
@@ -967,10 +1177,18 @@ def run_account(account_id: str, config: dict[str, Any], logger: logging.Logger,
                 )
                 break
             sched_info = f" -> Schedule: {pub_dt.strftime('%Y-%m-%d %I:%M %p')}" if pub_dt else " -> Publish Now"
+            max_dur = float(cfg.get("max_duration_seconds", DEFAULT_MAX_DURATION_SECONDS))
+            vinfo = _get_video_info(vp)
+            trim_note = (
+                f" | Trim: {vinfo[2]:.1f}s->{max_dur:.0f}s"
+                if vinfo and vinfo[2] is not None and vinfo[2] > max_dur
+                else ""
+            )
             logger.info(
-                "  %d. %s | Post To: %s%s | After: %s | Cover: %s | Caption: %s",
+                "  %d. %s%s | Post To: %s%s | After: %s | Cover: %s | Caption: %s",
                 idx,
                 vp.name,
+                trim_note,
                 meta["post_to"],
                 sched_info,
                 cfg.get("after_upload", "shared_delete"),
@@ -984,11 +1202,20 @@ def run_account(account_id: str, config: dict[str, Any], logger: logging.Logger,
 
     profile_dir = Path(cfg["profile_dir"]).expanduser()
     browser_channel = config.get("browser_channel", "chrome")
-    headless = bool(config.get("headless", False))
+    headless = resolve_headless(config, cfg, default=True)
+    preview = PreviewSession(
+        bot="meta",
+        profile_id=account_id,
+        label=str(cfg.get("name", account_id)),
+        headless=headless,
+    )
 
     with sync_playwright() as p:
         context = launch_profile_context(p, profile_dir, browser_channel, headless=headless)
         page = context.pages[0] if context.pages else context.new_page()
+        preview.attach_page(page)
+        preview.capture(page, status="running", message="Meta Business Suite browser ready.", force=True)
+        last_scheduled_dt: datetime | None = None
         uploaded_count = 0
         try:
             for idx in range(0, len(target_videos), batch_size):
@@ -1004,29 +1231,81 @@ def run_account(account_id: str, config: dict[str, Any], logger: logging.Logger,
                                 max_days_ahead,
                                 pub_dt.strftime("%Y-%m-%d"),
                             )
+                            preview.finish(status="done", message=f"Buffer full ({uploaded_count} uploaded).", page=page)
+                            if uploaded_count > 0:
+                                notify_macos(f"Meta: {cfg.get('name', account_id)}", f"Done! {uploaded_count} Reel(s) scheduled (buffer full).")
                             return
 
+                    preview.update(status="running", message=f"Uploading Reel ({uploaded_count + 1}/{len(target_videos)}): {vp.name}")
                     meta, thumb = resolve_reel_metadata(vp, cfg)
+                    max_dur_sec = float(cfg.get("max_duration_seconds", DEFAULT_MAX_DURATION_SECONDS))
+                    max_size_mb = float(cfg.get("max_file_size_mb", DEFAULT_MAX_FILE_SIZE_MB))
+                    trim_temp_dir: Path | None = None
                     try:
-                        upload_single_reel(
-                            page,
-                            account_id,
+                        upload_path, trim_temp_dir = prepare_reel_upload_video(
                             vp,
-                            meta,
-                            thumb,
-                            logger,
-                            publish_dt=pub_dt,
-                            account_cfg=cfg,
+                            max_duration_sec=max_dur_sec,
+                            max_size_mb=max_size_mb,
+                            logger=logger,
                         )
+                        for attempt in range(2):
+                            try:
+                                upload_single_reel(
+                                    page,
+                                    account_id,
+                                    upload_path,
+                                    meta,
+                                    thumb,
+                                    logger,
+                                    publish_dt=pub_dt,
+                                    account_cfg=cfg,
+                                )
+                                break
+                            except Exception as inner_exc:
+                                if attempt == 0 and "has been closed" in str(inner_exc).lower():
+                                    logger.warning(
+                                        "[meta:%s] Browser tab/context closed on %s (%s); recovering and retrying once...",
+                                        account_id,
+                                        vp.name,
+                                        inner_exc,
+                                    )
+                                    try:
+                                        page = context.new_page()
+                                        preview.attach_page(page)
+                                    except Exception:
+                                        context = launch_profile_context(p, profile_dir, browser_channel, headless=headless)
+                                        page = context.pages[0] if context.pages else context.new_page()
+                                        preview.attach_page(page)
+                                    continue
+                                raise
                         uploaded_count += 1
                         if meta_is_sched and pub_dt is not None:
+                            last_scheduled_dt = pub_dt
                             meta["visibility"] = f"schedule ({pub_dt.strftime('%Y-%m-%d %H:%M')})"
                             slot_index += 1
                             cfg["schedule_slot_index"] = slot_index
-                            save_meta_config(config)
+                            if normalize_slot_cursor(cfg, slot_index):
+                                slot_index = int(cfg["schedule_slot_index"])
+                            save_meta_account_config(account_id, cfg)
                         record_upload(account_id, vp, meta)
                         cleanup_local_files(vp, thumb, cfg, logger, account_id=account_id)
+                        # Recycle tab after each Reel to prevent Meta Business Suite memory bloat / crashes
+                        try:
+                            new_page = context.new_page()
+                            page.close()
+                            page = new_page
+                            preview.attach_page(page)
+                        except Exception:
+                            pass
                     except MetaBufferFullError as exc:
+                        slot_adj = auto_adjust_schedule_from_last_upload(
+                            cfg,
+                            LOG_DIR / f"meta_{account_id}_uploaded.json",
+                            min_lead_minutes=25,
+                            last_scheduled_dt=last_scheduled_dt,
+                        )
+                        if slot_adj:
+                            save_meta_account_config(account_id, cfg)
                         logger.warning("[meta:%s] Meta scheduling limit reached (%s). Stopping cleanly.", account_id, exc)
                         return
                     except Exception as exc:
@@ -1035,8 +1314,39 @@ def run_account(account_id: str, config: dict[str, Any], logger: logging.Logger,
                             page.screenshot(path=str(shot))
                         except Exception:
                             shot = None
+                        slot_adj = auto_adjust_schedule_from_last_upload(
+                            cfg,
+                            LOG_DIR / f"meta_{account_id}_uploaded.json",
+                            min_lead_minutes=25,
+                            last_scheduled_dt=last_scheduled_dt,
+                        )
+                        if slot_adj:
+                            save_meta_account_config(account_id, cfg)
+                            logger.info(
+                                "[meta:%s] Auto-adjusted schedule after publish error to %s (slot #%d -> %s).",
+                                account_id,
+                                slot_adj["publish_start_date"],
+                                slot_adj["schedule_slot_index"],
+                                slot_adj["next_publish_dt"].strftime("%Y-%m-%d %H:%M"),
+                            )
                         logger.error("[meta:%s] Failed on %s: %s (screenshot: %s)", account_id, vp.name, exc, shot)
+                        is_auth = any(k in str(exc).lower() for k in ("login", "sign in", "checkpoint", "two-factor", "2fa", "captcha"))
+                        preview.finish(
+                            status="needs_login" if is_auth else "error",
+                            message=f"{'Login needed' if is_auth else 'Error'}: {str(exc)[:180]}",
+                            page=page,
+                        )
+                        notify_macos(
+                            f"Meta: {cfg.get('name', account_id)}",
+                            f"Login/2FA needed on {vp.name}" if is_auth else f"Reel upload failed on {vp.name}",
+                        )
                         raise
+                    finally:
+                        if trim_temp_dir is not None:
+                            shutil.rmtree(trim_temp_dir, ignore_errors=True)
+            preview.finish(status="done", message=f"Finished — {uploaded_count} Reel(s) scheduled.", page=page)
+            if uploaded_count > 0:
+                notify_macos(f"Meta: {cfg.get('name', account_id)}", f"Done! {uploaded_count} Reel(s) scheduled.")
         finally:
             context.close()
             logger.info("[meta:%s] Run finished (%d Reel(s) scheduled).", account_id, uploaded_count)
@@ -1105,6 +1415,187 @@ def print_status(config: dict[str, Any]) -> None:
         )
 
 
+def _cleanup_viral_file(
+    video_path: Path,
+    thumbnail: Path | None,
+    account_cfg: dict[str, Any],
+    logger: logging.Logger,
+    account_id: str,
+    manifest_id: str,
+    shared_targets: list[str],
+) -> None:
+    """Apply account after_upload cleanup for a viral upload without relying on account video_folder."""
+    action = str(account_cfg.get("after_upload", "shared_delete")).lower()
+    if action == "keep":
+        return
+    if action == "shared_delete" and len(shared_targets) > 1:
+        ready, _, missing = record_viral_shared_upload(
+            manifest_id, video_path, f"instagram:{account_id}", shared_targets
+        )
+        if not ready:
+            logger.info(
+                "[meta:%s] Viral clip '%s' kept on disk — waiting for: %s",
+                account_id,
+                video_path.name,
+                ", ".join(missing),
+            )
+            return
+        files = [video_path]
+        sidecar = video_path.with_suffix(".json")
+        if sidecar.exists():
+            files.append(sidecar)
+        if thumbnail and thumbnail.exists():
+            files.append(thumbnail)
+        for f in files:
+            f.unlink(missing_ok=True)
+            logger.info("[meta:%s] Deleted shared viral file (all platforms uploaded): %s", account_id, f.name)
+        return
+    cfg_copy = dict(account_cfg)
+    if action == "shared_delete":
+        cfg_copy["after_upload"] = "delete"
+    cleanup_local_files(video_path, thumbnail, cfg_copy, logger, account_id=account_id)
+
+
+def run_viral_manifest(
+    account_id: str,
+    config: dict[str, Any],
+    manifest_path: Path,
+    logger: logging.Logger,
+    dry_run: bool = False,
+) -> None:
+    """Upload a viral manifest batch to Meta Business Suite without touching schedule_slot_index."""
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"Viral manifest not found: {manifest_path}")
+    with manifest_path.open("r", encoding="utf-8") as f:
+        manifest = json.load(f)
+
+    cfg = config["accounts"][account_id]
+    manifest_id = str(manifest.get("manifest_id") or manifest_path.stem)
+    shared_targets = [str(t) for t in manifest.get("targets", []) if str(t).strip()]
+    items = [item for item in manifest.get("items", []) if Path(str(item.get("path", ""))).exists()]
+    if not items:
+        logger.info("[meta:%s] Viral manifest has no existing video files: %s", account_id, manifest_path)
+        return
+
+    logger.info(
+        "[meta:%s] Starting VIRAL upload for %d clip(s) (existing schedule untouched)%s.",
+        account_id,
+        len(items),
+        " [DRY RUN]" if dry_run else "",
+    )
+
+    if dry_run:
+        for idx, item in enumerate(items, start=1):
+            vp = Path(str(item["path"]))
+            meta, _ = resolve_reel_metadata(vp, cfg)
+            mode = str(item.get("mode", "publish_now")).lower()
+            pub_str = str(item.get("publish_at") or "").strip()
+            sched_info = f" -> Schedule: {pub_str}" if (mode == "schedule" and pub_str) else " -> Share Now"
+            logger.info("  %d. %s | Post To: %s%s", idx, vp.name, meta["post_to"], sched_info)
+        return
+
+    from playwright.sync_api import sync_playwright
+
+    profile_dir = Path(cfg["profile_dir"]).expanduser()
+    browser_channel = config.get("browser_channel", "chrome")
+    headless = resolve_headless(config, cfg, default=True)
+    preview = PreviewSession(
+        bot="meta",
+        profile_id=account_id,
+        label=str(cfg.get("name", account_id)),
+        headless=headless,
+    )
+    max_dur_sec = float(cfg.get("max_duration_seconds", DEFAULT_MAX_DURATION_SECONDS))
+    max_size_mb = float(cfg.get("max_file_size_mb", DEFAULT_MAX_FILE_SIZE_MB))
+
+    with sync_playwright() as p:
+        context = launch_profile_context(p, profile_dir, browser_channel, headless=headless)
+        page = context.pages[0] if context.pages else context.new_page()
+        preview.attach_page(page)
+        preview.capture(page, status="running", message="Meta viral uploader ready.", force=True)
+        try:
+            for item in items:
+                vp = Path(str(item["path"]))
+                preview.update(status="running", message=f"Viral Reel: {vp.name}")
+                meta, thumb = resolve_reel_metadata(vp, cfg)
+                mode = str(item.get("mode", "publish_now")).lower()
+                pub_str = str(item.get("publish_at") or "").strip()
+                pub_dt: datetime | None = None
+                if mode == "schedule" and pub_str:
+                    pub_dt = datetime.strptime(pub_str, "%Y-%m-%d %H:%M")
+                    meta["visibility"] = "schedule"
+                else:
+                    meta["visibility"] = "publish"
+
+                trim_temp_dir: Path | None = None
+                try:
+                    upload_path, trim_temp_dir = prepare_reel_upload_video(
+                        vp,
+                        max_duration_sec=max_dur_sec,
+                        max_size_mb=max_size_mb,
+                        logger=logger,
+                    )
+                    for attempt in range(2):
+                        try:
+                            upload_single_reel(
+                                page,
+                                account_id,
+                                upload_path,
+                                meta,
+                                thumb,
+                                logger,
+                                publish_dt=pub_dt,
+                                account_cfg=cfg,
+                            )
+                            break
+                        except Exception as inner_exc:
+                            if attempt == 0 and "has been closed" in str(inner_exc).lower():
+                                logger.warning(
+                                    "[meta:%s] Browser tab/context closed on %s (%s); recovering and retrying once...",
+                                    account_id,
+                                    vp.name,
+                                    inner_exc,
+                                )
+                                try:
+                                    page = context.new_page()
+                                except Exception:
+                                    context = launch_profile_context(p, profile_dir, browser_channel, headless=headless)
+                                    page = context.pages[0] if context.pages else context.new_page()
+                                continue
+                            raise
+                    log_meta = dict(meta)
+                    log_meta["visibility"] = (
+                        f"viral ({pub_dt.strftime('%Y-%m-%d %H:%M')})" if pub_dt else "publish (viral)"
+                    )
+                    record_upload(account_id, vp, log_meta)
+                    _cleanup_viral_file(
+                        vp, thumb, cfg, logger, account_id, manifest_id, shared_targets
+                    )
+                    try:
+                        new_page = context.new_page()
+                        page.close()
+                        page = new_page
+                    except Exception:
+                        pass
+                except Exception as exc:
+                    shot = LOG_DIR / f"error_meta_{account_id}_viral_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+                    try:
+                        page.screenshot(path=str(shot))
+                    except Exception:
+                        shot = None
+                    logger.error("[meta:%s] Viral upload failed on %s: %s (screenshot: %s)", account_id, vp.name, exc, shot)
+                    preview.finish(status="error", message=f"Viral error: {str(exc)[:180]}", page=page)
+                    notify_macos(f"Meta: {cfg.get('name', account_id)}", f"Viral Reel failed: {vp.name}")
+                    raise
+                finally:
+                    if trim_temp_dir is not None:
+                        shutil.rmtree(trim_temp_dir, ignore_errors=True)
+            preview.finish(status="done", message=f"Finished — {len(items)} viral Reel(s) uploaded.", page=page)
+            notify_macos(f"Meta: {cfg.get('name', account_id)}", f"Done! {len(items)} viral Reel(s) uploaded.")
+        finally:
+            context.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Multi-account Meta Business Suite Reels Playwright uploader.")
     action = parser.add_mutually_exclusive_group(required=True)
@@ -1118,6 +1609,8 @@ def main() -> int:
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--account", help="Account ID from meta_accounts.json (e.g., ig_1)")
     target.add_argument("--all", action="store_true", help="Run for all accounts in meta_accounts.json")
+    parser.add_argument("--video-folder", "--path", dest="video_folder", help="Override target video folder path for this run")
+    parser.add_argument("--viral-manifest", dest="viral_manifest", help="Path to a viral upload manifest JSON")
 
     args = parser.parse_args()
     logger = setup_logging()
@@ -1139,16 +1632,27 @@ def main() -> int:
         else:
             raise ValueError("Specify --account <id> or --all.")
 
+        if args.video_folder:
+            override_folder = str(Path(args.video_folder).expanduser())
+            for aid in selected:
+                config["accounts"][aid]["video_folder"] = override_folder
+
         if args.login:
             if len(selected) != 1:
                 raise ValueError("Use --login with a single --account <id> at a time.")
             login_account(selected[0], config, logger)
         elif args.dry_run:
             for aid in selected:
-                run_account(aid, config, logger, dry_run=True)
+                if args.viral_manifest:
+                    run_viral_manifest(aid, config, Path(args.viral_manifest).expanduser(), logger, dry_run=True)
+                else:
+                    run_account(aid, config, logger, dry_run=True)
         elif args.run_now:
             for aid in selected:
-                run_account(aid, config, logger, dry_run=False)
+                if args.viral_manifest:
+                    run_viral_manifest(aid, config, Path(args.viral_manifest).expanduser(), logger, dry_run=False)
+                else:
+                    run_account(aid, config, logger, dry_run=False)
         elif args.install_schedule:
             install_schedules(selected, config, logger)
         elif args.uninstall_schedule:

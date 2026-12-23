@@ -1239,6 +1239,204 @@
       color: var(--muted);
     }
 
+    .prompt-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .prompt-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .prompt-panel-head h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .prompt-panel textarea {
+      width: 100%;
+      min-height: 92px;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      resize: vertical;
+    }
+
+    .prompt-panel-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .quick-extract-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .quick-extract-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quick-extract-input-wrap {
+      flex: 1 1 280px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .quick-extract-input-wrap svg {
+      position: absolute;
+      left: 11px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .quick-extract-input {
+      width: 100%;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px 9px 34px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color .15s ease;
+    }
+
+    .quick-extract-input:focus {
+      border-color: var(--accent, #6366f1);
+    }
+
+    .quick-search-results {
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .quick-search-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .quick-search-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .quick-search-thumb {
+      width: 96px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 6px;
+      flex-shrink: 0;
+      background: #111;
+    }
+
+    .quick-search-meta {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .quick-search-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .quick-search-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .idea-select-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .queue-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .queue-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .queue-card textarea {
+      width: 100%;
+      min-height: 88px;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-family: "Fira Code", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      resize: vertical;
+    }
+
+    .queue-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
     /* Transcript Drawer / Modal */
     .modal-backdrop {
       position: fixed;
@@ -1542,6 +1740,16 @@
             <span class="platform-badge" id="badgeExtractNews">0</span>
           </button>
 
+          <button type="button" class="platform-btn" data-platform="gemini_accounts">
+            <span class="platform-btn-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/>
+              </svg>
+              <span>Claude</span>
+            </span>
+            <span class="platform-badge" id="badgeGemini">0</span>
+          </button>
+
           <button type="button" class="platform-btn" data-platform="extract_x">
             <span class="platform-btn-left">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1576,6 +1784,21 @@
             <polygon points="5 3 19 12 5 21 5 3"/>
           </svg>
           <span id="runAllLabel">Run All Channels Now</span>
+        </button>
+        <button type="button" class="btn primary" id="openMultiLaunchBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <span>Multi-Launch (Paths)</span>
+        </button>
+        <button type="button" class="btn" id="openViralModalBtn" style="background:linear-gradient(135deg,#f97316,#ef4444);color:#fff;border-color:#ea580c;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+          <span>Viral Upload (Today / Tomorrow)</span>
         </button>
       </div>
     </aside>
@@ -1634,6 +1857,19 @@
         </div>
         <div class="banner info hidden" id="sharedOkBanner">
           <span id="sharedOkText"></span>
+        </div>
+
+        <div class="banner info" id="autoWatcherBanner" style="gap: 10px; flex-wrap: wrap;">
+          <label style="display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer; margin:0;">
+            <input type="checkbox" id="autoWatcherEnabled" checked />
+            <span>Auto-Run Uploader</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:5px; font-size:12px; margin:0;">
+            <span>Min files:</span>
+            <input type="number" id="autoWatcherMinFiles" min="1" max="50" value="3" style="width:52px; padding:3px 6px; border-radius:6px; border:1px solid var(--border); background:var(--surface-2); color:var(--text);" />
+          </label>
+          <span id="autoWatcherStatus" style="flex:1; min-width:200px; font-size:12px; opacity:0.9;">Watching folders for new clips...</span>
+          <button type="button" class="btn sm" id="autoWatcherScanBtn">Scan Now</button>
         </div>
 
         <section class="card">
@@ -1704,6 +1940,7 @@
             <div class="field">
               <label for="fStartDate">Publish Start Date</label>
               <input id="fStartDate" type="date" />
+              <span class="field-hint">Auto-adjusted from last upload on error or past date.</span>
             </div>
 
             <div class="field">
@@ -1740,6 +1977,15 @@
                 <option value="newest_first">Newest First</option>
                 <option value="alphabetical">Alphabetical</option>
               </select>
+            </div>
+
+            <div class="field">
+              <label for="fHeadless">Browser Window Mode</label>
+              <select id="fHeadless">
+                <option value="true">Box Mode (Hidden — never steals focus)</option>
+                <option value="false">Visible Chrome Window</option>
+              </select>
+              <span class="field-hint">Watch hidden runs live inside the Live Boxes viewer (bottom-right).</span>
             </div>
 
             <div class="field full">
@@ -1884,6 +2130,26 @@
           </div>
         </div>
 
+        <!-- Quick Search & Direct YouTube Link Extract Bar (available in all clippers) -->
+        <div class="quick-extract-bar" id="ideaQuickExtractBar">
+          <div class="quick-extract-row">
+            <div class="quick-extract-input-wrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input
+                type="text"
+                id="ideaQuickExtractInput"
+                class="quick-extract-input"
+                placeholder="Paste YouTube video link to extract &amp; approve, or type keywords to search YouTube..."
+              />
+            </div>
+            <button type="button" class="btn primary sm" id="ideaQuickExtractBtn">Extract &amp; Approve</button>
+          </div>
+          <div id="ideaQuickSearchResults" class="quick-search-results hidden"></div>
+        </div>
+
         <!-- Tabs & Safe Clear Controls -->
         <div class="extractor-toolbar">
           <div class="tab-group" role="tablist" aria-label="Idea Extractor Views">
@@ -1895,8 +2161,12 @@
               <span>Approved Safe</span>
               <span class="tab-count" id="tabApprovedCount">0</span>
             </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-idea-tab="queue">
+              <span>Channel Queue</span>
+              <span class="tab-count" id="tabQueueCount">0</span>
+            </button>
             <button type="button" class="tab-btn" role="tab" aria-selected="false" data-idea-tab="settings">
-              <span>Profile &amp; Keywords</span>
+              <span>Profile &amp; Prompt</span>
             </button>
           </div>
 
@@ -1913,10 +2183,42 @@
           </div>
         </div>
 
+        <!-- Custom Prompt + Claude Runner Bar (shown in Approved Safe tab) -->
+        <div id="ideaPromptPanel" class="prompt-panel hidden">
+          <div class="prompt-panel-head">
+            <h3>Channel Custom Prompt &amp; Claude Chrome Generator</h3>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <select id="approvedGeminiAccountSelect" style="background:var(--surface-input);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:6px 9px;font-size:12px;">
+                <option value="">Auto Rotate (Pro → Free)</option>
+              </select>
+              <button type="button" class="btn sm" id="saveChannelPromptBtn">Save Prompt</button>
+            </div>
+          </div>
+          <textarea id="approvedPromptInput" placeholder="Paste your custom Claude clipping prompt for this channel (e.g. Find 5 viral Hindi Shorts, output HH:MM:SS - HH:MM:SS Title | TOP: Hook)..."></textarea>
+          <div class="prompt-panel-actions">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <label class="idea-select-check">
+                <input type="checkbox" id="selectAllApprovedChk" />
+                <span>Select All Approved</span>
+              </label>
+              <span class="field-hint" id="geminiChannelStatusText">Ready</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn sm primary" id="genSelectedGeminiBtn">Generate Selected in Claude</button>
+              <button type="button" class="btn sm" id="genMissingGeminiBtn">Generate All Missing</button>
+              <button type="button" class="btn sm green" id="runSelectedPipelineBtn">🚀 Run Whole Pipeline (Selected)</button>
+              <button type="button" class="btn sm blue" id="autoPilotSelectedBtn" title="Skip Clipper adjustment prompt and auto-run queue">🤖 Auto Pilot (Selected)</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Tab 1 & 2: Tiered Feed Container -->
         <div id="ideaFeedView"></div>
 
-        <!-- Tab 3: Profile Settings, Keywords & Logs -->
+        <!-- Tab 3: Channel-Routed Queue View -->
+        <div id="ideaQueueView" class="hidden"></div>
+
+        <!-- Tab 4: Profile Settings, Prompt, Output Folder & Logs -->
         <div id="ideaSettingsView" class="hidden">
           <section class="card">
             <div class="card-head">
@@ -1973,6 +2275,39 @@
               </div>
 
               <div class="field full">
+                <label for="iOutputFolder">MyCliper Channel Output Folder (Routed Clips Destination)</label>
+                <div class="input-with-btn">
+                  <input id="iOutputFolder" class="mono" type="text" placeholder="/Users/hariomsingh/Desktop/onelineclips/..." />
+                  <button type="button" class="folder-btn" id="pickIdeaOutputBtn" title="Choose Channel Output Folder" aria-label="Choose Channel Output Folder">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  </button>
+                </div>
+                <span class="field-hint">Generated queue items for this channel route clips straight into this folder.</span>
+              </div>
+
+              <div class="field full">
+                <label for="iGemUrl">Optional Channel Claude Project URL (Leave blank to use Custom Prompt on claude.ai/new)</label>
+                <input id="iGemUrl" class="mono" type="text" placeholder="https://claude.ai/project/..." />
+              </div>
+
+              <div class="field full">
+                <label for="iCustomPrompt">Channel Custom Prompt for Claude</label>
+                <textarea id="iCustomPrompt" placeholder="Paste your custom prompt for this channel..."></textarea>
+              </div>
+
+              <div class="field full">
+                <label>Target Uploader Routing (Runs ONLY when you click Run Whole Pipeline)</label>
+                <div class="checkbox-row" id="iTargetYtBox"></div>
+                <div class="checkbox-row" id="iTargetIgBox" style="margin-top:6px;"></div>
+                <div class="checkbox-row" style="margin-top:6px;">
+                  <label class="check-label">
+                    <input type="checkbox" id="iInstallSchedOnRun" />
+                    <span>Also enable macOS daily scheduler on target channel(s) when pipeline runs</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field full">
                 <label for="iProfileDir">Scraper Chrome Profile Directory (Isolated from Studio Uploader)</label>
                 <div class="input-with-btn">
                   <input id="iProfileDir" class="mono" type="text" />
@@ -1984,7 +2319,10 @@
             </div>
 
             <div class="card-footer">
-              <button type="button" class="btn sm" id="resetDismissedBtn">Reset Crossed History (<span id="dismissedCountVal">0</span>)</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn sm" id="resetDismissedBtn">Reset Crossed History (<span id="dismissedCountVal">0</span>)</button>
+                <button type="button" class="btn sm danger-outline" id="deleteIdeaChannelBtn">Delete Channel</button>
+              </div>
               <button type="button" class="btn primary" id="saveIdeaBtn">Save Scraper Settings</button>
             </div>
           </section>
@@ -2203,7 +2541,119 @@
         </div>
       </div>
 
-      <!-- 4. COMING SOON VIEW -->
+      <!-- 4. GEMINI CHROME ACCOUNTS WORKSPACE -->
+      <div id="geminiWorkspace" class="hidden">
+        <div class="header">
+          <div>
+            <h1 id="gemTitle">Loading...</h1>
+            <div class="header-sub" id="gemSub"></div>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn" id="gemLoginBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="4"/>
+                <line x1="21.17" y1="8" x2="12" y2="8"/>
+                <line x1="3.95" y1="6.06" x2="8.54" y2="14"/>
+                <line x1="10.88" y1="21.94" x2="15.46" y2="14"/>
+              </svg>
+              <span>Open Chrome Profile (Sign In)</span>
+            </button>
+            <button type="button" class="btn green" id="gemClearCooldownBtn">Clear Cooldown</button>
+          </div>
+        </div>
+
+        <div class="summary-strip">
+          <div class="metric-box">
+            <div class="metric-label">Account Tier</div>
+            <div class="metric-val" id="mGemTier">Pro</div>
+            <div class="metric-sub" id="mGemStatus">Ready</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Rotation Priority</div>
+            <div class="metric-val" id="mGemPriority">1</div>
+            <div class="metric-sub">Lower runs first</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Requests Today</div>
+            <div class="metric-val" id="mGemToday">0</div>
+            <div class="metric-sub" id="mGemLastUsed">Never used</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Pacing Delay</div>
+            <div class="metric-val" id="mGemDelay">18s</div>
+            <div class="metric-sub">Wait between videos</div>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Claude Chrome Profile Settings (Zero-API Automation)</h2>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="gName">Profile Label</label>
+              <input id="gName" type="text" />
+            </div>
+            <div class="field">
+              <label for="gTier">Account Tier</label>
+              <select id="gTier">
+                <option value="pro">Claude Pro / Max (Primary)</option>
+                <option value="free">Free Tier (Fallback Rotation)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="gPriority">Priority Order (1 = First)</label>
+              <input id="gPriority" type="number" min="1" max="99" />
+            </div>
+            <div class="field">
+              <label for="gModel">Preferred Web Model</label>
+              <select id="gModel">
+                <option value="sonnet">Sonnet (Recommended)</option>
+                <option value="opus">Opus (Best Quality)</option>
+                <option value="haiku">Haiku (Fast)</option>
+                <option value="auto">Auto / Default</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="gDelay">Delay Between Videos (Seconds)</label>
+              <input id="gDelay" type="number" min="5" max="180" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <label class="check-label">
+                <input type="checkbox" id="gEnabled" />
+                <span>Enable this profile in rotation</span>
+              </label>
+            </div>
+            <div class="field full">
+              <label for="gGemUrl">Default Claude / Project URL (Optional)</label>
+              <input id="gGemUrl" class="mono" type="text" placeholder="https://claude.ai/new" />
+            </div>
+            <div class="field full">
+              <label for="gProfileDir">Chrome Profile Directory</label>
+              <div class="input-with-btn">
+                <input id="gProfileDir" class="mono" type="text" />
+                <button type="button" class="folder-btn" id="pickGemProfileBtn" title="Choose Chrome Profile Folder">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <button type="button" class="btn sm danger-outline" id="deleteGemBtn">Delete Profile</button>
+            <button type="button" class="btn primary" id="saveGemBtn">Save Claude Profile</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Claude Timestamp Generator Log</h2>
+          </div>
+          <div class="log-box" id="geminiLogBox"></div>
+        </section>
+      </div>
+
+      <!-- 5. COMING SOON VIEW -->
       <div id="comingSoonWorkspace" class="hidden">
         <div class="coming-soon">
           <h2 id="comingSoonTitle">LinkedIn Automation</h2>
@@ -2229,20 +2679,151 @@
     </div>
   </div>
 
+  <!-- Edit / Paste Timestamps Modal -->
+  <div class="modal-backdrop hidden" id="timestampModal" role="dialog" aria-modal="true" aria-labelledby="tsModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="tsModalTitle">Save Timestamps to Channel Queue</h2>
+        <button type="button" class="btn sm" id="closeTsModalBtn">Close</button>
+      </div>
+      <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;">
+        <div class="field">
+          <label for="tsModalUrl">YouTube Video URL</label>
+          <input id="tsModalUrl" class="mono" type="text" placeholder="https://www.youtube.com/watch?v=..." />
+        </div>
+        <div class="field">
+          <label for="tsModalVideoTitle">Video Title (Optional)</label>
+          <input id="tsModalVideoTitle" type="text" placeholder="Video title" />
+        </div>
+        <div class="field">
+          <label for="tsModalBody">Clip Timestamps (HH:MM:SS - HH:MM:SS Title | TOP: Hook)</label>
+          <textarea id="tsModalBody" class="mono" style="min-height:200px;" placeholder="00:01:10 - 00:02:05 Viral Clip Title | TOP: Hook text"></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button type="button" class="btn sm" id="cancelTsModalBtn">Cancel</button>
+          <button type="button" class="btn primary" id="saveTsModalBtn">Save to Channel Queue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Launch Clippers & Uploaders by Path Modal -->
+  <div class="modal-backdrop hidden" id="multiLaunchModal" role="dialog" aria-modal="true" aria-labelledby="mlModalTitle">
+    <div class="modal-card" style="max-width:920px;width:94vw;">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="mlModalTitle">Multi-Launch Clippers &amp; Uploaders by Path</h2>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+            Launch multiple independent MyCliper windows and YouTube / Instagram uploaders, each destined to its own folder path.
+          </div>
+        </div>
+        <button type="button" class="btn sm" id="closeMlModalBtn">Close</button>
+      </div>
+      <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;max-height:70vh;overflow-y:auto;">
+        <div id="mlRowsContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:6px;border-top:1px solid var(--border-subtle);">
+          <button type="button" class="btn sm" id="mlAddRowBtn">+ Add Path Target</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn sm" id="mlSaveBtn">Save Presets</button>
+            <button type="button" class="btn primary" id="mlLaunchAllBtn">Launch All Selected</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Viral Upload (Today / Tomorrow) Modal -->
+  <div class="modal-backdrop hidden" id="viralModal" role="dialog" aria-modal="true" aria-labelledby="viralModalTitle">
+    <div class="modal-card" style="max-width:780px;width:94vw;">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="viralModalTitle">Viral Upload (Today &amp; Tomorrow)</h2>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+            Jump the queue for trending clips. Your existing pre-scheduled 2027 dates &amp; slot cursors stay untouched.
+          </div>
+        </div>
+        <button type="button" class="btn sm" id="closeViralModalBtn">Close</button>
+      </div>
+      <div style="padding:16px 20px;display:flex;flex-direction:column;gap:14px;max-height:74vh;overflow-y:auto;">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn primary sm" id="viralPickFilesBtn">+ Pick Viral Clips...</button>
+            <button type="button" class="btn sm" id="viralClearFilesBtn">Clear</button>
+          </div>
+          <span id="viralClipCountBadge" style="font-size:12px;color:var(--text-muted);">0 clips selected</span>
+        </div>
+
+        <div id="viralFilesList" style="display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto;border:1px solid var(--border-subtle);border-radius:8px;padding:8px;background:rgba(255,255,255,0.02);">
+          <div style="font-size:12px;color:var(--text-muted);">No clips selected yet. Click "+ Pick Viral Clips..." to select one or more videos.</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">YouTube Channel</label>
+            <select id="viralYtSelect" class="input" style="width:100%;"></select>
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Instagram Account</label>
+            <select id="viralIgSelect" class="input" style="width:100%;"></select>
+          </div>
+        </div>
+
+        <div id="viralPairBox" class="hidden" style="padding:10px 12px;border-radius:8px;border:1px solid rgba(59,130,246,0.35);background:rgba(59,130,246,0.08);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+            <input type="checkbox" id="viralSyncPairCheckbox" checked />
+            <span id="viralPairText">Upload together to connected YouTube &amp; Instagram pair</span>
+          </label>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.2fr 0.7fr 1.1fr;gap:10px;align-items:end;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding-bottom:6px;cursor:pointer;">
+            <input type="checkbox" id="viralFirstNowCheckbox" checked />
+            <span>1st clip: Publish Now (Public / Share)</span>
+          </label>
+          <div>
+            <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Clips per day</label>
+            <input type="number" id="viralClipsPerDay" class="input" min="1" max="10" value="2" style="width:100%;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Off-peak slots (24h)</label>
+            <input type="text" id="viralSlotTimes" class="input" value="11:30, 21:30" placeholder="11:30, 21:30" style="width:100%;" />
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Live Schedule Preview</div>
+          <div id="viralPreviewList" style="display:flex;flex-direction:column;gap:6px;max-height:170px;overflow-y:auto;border:1px solid var(--border-subtle);border-radius:8px;padding:8px;background:rgba(255,255,255,0.02);">
+            <div style="font-size:12px;color:var(--text-muted);">Select clips to preview exact publish dates &amp; times.</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--border-subtle);">
+          <button type="button" class="btn sm" id="viralCancelBtn">Cancel</button>
+          <button type="button" class="btn primary" id="viralStartBtn" style="background:linear-gradient(135deg,#f97316,#ef4444);border-color:#ea580c;">Start Viral Upload</button>
+        </div>
+      </div>
+    </div>
+  </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     let state = null;
     let activePlatform = "youtube";
-    let activeIds = { youtube: null, instagram: null, extract_youtube: null, extract_news: null };
+    let activeIds = { youtube: null, instagram: null, extract_youtube: null, extract_news: null, gemini_accounts: null };
     let activeIdeaTab = "unattended";
     let activeNewsTab = "unattended";
     let editingProfileId = null;
     let lastSyncedStartDate = "";
     let lastSyncedSlotIdx = "";
+    let lastPromptProfileId = "";
+    const selectedApprovedByProfile = new Map();
     const transcriptCache = new Map();
     const newsPackCache = new Map();
     let activeModalText = "";
+    let activeTsModalVideoId = "";
 
     const TIER_META = [
       { key: "top_notch", label: "Top Notch", range: "10h+", stars: 6 },
@@ -2286,6 +2867,11 @@
         title: "News Extractor Profiles",
         addLabel: "Add News Profile",
         runAllLabel: "Scrape All News",
+      },
+      gemini_accounts: {
+        title: "Claude Chrome Accounts",
+        addLabel: "Add Claude Profile",
+        runAllLabel: "Scrape All Profiles",
       },
       extract_x: {
         title: "X Idea Extractor",
@@ -2369,12 +2955,17 @@
       return activePlatform === "extract_news";
     }
 
+    function isGeminiPlatform() {
+      return activePlatform === "gemini_accounts";
+    }
+
     function isSupportedPlatform() {
       return (
         activePlatform === "youtube" ||
         activePlatform === "instagram" ||
         activePlatform === "extract_youtube" ||
-        activePlatform === "extract_news"
+        activePlatform === "extract_news" ||
+        activePlatform === "gemini_accounts"
       );
     }
 
@@ -2383,6 +2974,7 @@
       if (activePlatform === "instagram") return state.meta_accounts || {};
       if (activePlatform === "extract_youtube") return state.idea_profiles || {};
       if (activePlatform === "extract_news") return state.news_profiles || {};
+      if (activePlatform === "gemini_accounts") return state.gemini_profiles || {};
       return state.channels || {};
     }
 
@@ -2439,6 +3031,9 @@
           } else if (activePlatform === "extract_news") {
             await api("/api/news/save", "POST", { profile_id: id, name: nextName });
             state.news_profiles[id].name = nextName;
+          } else if (activePlatform === "gemini_accounts") {
+            await api("/api/gemini/save", "POST", { profile_id: id, name: nextName });
+            state.gemini_profiles[id].name = nextName;
           } else {
             await api("/api/channel/save", "POST", { channel_id: id, name: nextName });
             state.channels[id].name = nextName;
@@ -2451,6 +3046,9 @@
             } else if (isNewsPlatform()) {
               document.getElementById("newsTitle").textContent = nextName;
               document.getElementById("nName").value = nextName;
+            } else if (isGeminiPlatform()) {
+              document.getElementById("gemTitle").textContent = nextName;
+              document.getElementById("gName").value = nextName;
             } else {
               document.getElementById("accountTitle").textContent = nextName;
               document.getElementById("fName").value = nextName;
@@ -2488,7 +3086,9 @@
 
       actions.classList.remove("hidden");
       document.getElementById("addAccountLabel").textContent = meta.addLabel;
-      document.getElementById("runAllLabel").textContent = meta.runAllLabel;
+      const runAllBtn = document.getElementById("runAllBtn");
+      runAllBtn.classList.toggle("hidden", isGeminiPlatform());
+      document.getElementById("runAllLabel").textContent = meta.runAllLabel || "Run All";
       if (meta.runNowLabel) document.getElementById("runNowLabel").textContent = meta.runNowLabel;
 
       const map = currentMap();
@@ -2521,9 +3121,18 @@
           metaHtml = `
             <span class="pill ${item.unattended_count > 0 ? "cyan" : ""}">${item.unattended_count || 0} unattended</span>
             <span class="pill ${item.approved_count > 0 ? "ok" : ""}">${item.approved_count || 0} saved</span>
+            <span class="pill ${item.queue_count > 0 ? "gold" : ""}">${item.queue_count || 0} queued</span>
             <span class="pill ${item.profile_initialized ? "ok" : "warn"}">${item.profile_initialized ? "Chrome ready" : "Train Chrome"}</span>
-            ${item.running_job ? `<span class="pill busy">${escapeHtml(item.running_job)}</span>` : ""}
+            ${(item.pipeline_running_job || item.gemini_running_job || item.running_job) ? `<span class="pill busy">${escapeHtml(item.pipeline_running_job || item.gemini_running_job || item.running_job)}</span>` : ""}
             ${!item.running_job && item.last_status && item.last_status.status === "error" ? `<span class="pill err">Failed</span>` : ""}
+          `;
+        } else if (activePlatform === "gemini_accounts") {
+          const isPro = String(item.tier || "free").toLowerCase() === "pro";
+          metaHtml = `
+            <span class="pill ${isPro ? "gold" : "cyan"}">${isPro ? "PRO" : "FREE"} #${item.priority || 1}</span>
+            <span class="pill ${item.profile_initialized ? "ok" : "warn"}">${item.profile_initialized ? "Signed in" : "Need login"}</span>
+            ${item.on_cooldown ? `<span class="pill warn">Cooldown</span>` : `<span class="pill ${item.enabled === false ? "" : "ok"}">${item.enabled === false ? "Paused" : "Active"}</span>`}
+            ${item.running_job ? `<span class="pill busy">${escapeHtml(item.running_job)}</span>` : ""}
           `;
         } else if (activePlatform === "extract_news") {
           metaHtml = `
@@ -2689,6 +3298,10 @@
 
       document.getElementById("fAfter").value = item.after_upload || (activePlatform === "instagram" ? "shared_delete" : "delete");
       document.getElementById("fSort").value = item.sort_order || "oldest_first";
+      const fHeadlessEl = document.getElementById("fHeadless");
+      if (fHeadlessEl) {
+        fHeadlessEl.value = (item.headless === false) ? "false" : "true";
+      }
       document.getElementById("fFolder").value = item.video_folder || "";
       document.getElementById("fThumbFolder").value = item.thumbnail_folder || "";
       document.getElementById("fProfile").value = item.profile_dir || "";
@@ -2808,6 +3421,41 @@
         ? `<span class="pill cyan">Transcript ${item.transcript_lines} lines</span>`
         : `<span class="pill">No captions</span>`;
 
+      const tsStatus = item.timestamps_status || (item.generated_timestamps ? "done" : "none");
+      let tsBadge = "";
+      if (isApprovedView) {
+        if (tsStatus === "generating") {
+          tsBadge = `<span class="pill busy">Claude generating...</span>`;
+        } else if (tsStatus === "done" || item.generated_timestamps) {
+          tsBadge = `<span class="pill gold">${item.timestamps_clip_count || 1} clip(s) queued</span>`;
+        } else if (tsStatus === "error") {
+          tsBadge = `<span class="pill err" title="${escapeHtml(item.timestamps_error || "Error")}">Claude failed</span>`;
+        } else {
+          tsBadge = `<span class="pill">Needs timestamps</span>`;
+        }
+      }
+
+      const pid = currentId();
+      const selSet = selectedApprovedByProfile.get(pid) || new Set();
+      const isChecked = selSet.has(item.video_id);
+      const selectCheckHtml = isApprovedView
+        ? `<label class="idea-select-check"><input type="checkbox" data-select-approved="${escapeHtml(item.video_id)}" ${isChecked ? "checked" : ""} /><span>Select</span></label>`
+        : "";
+
+      const approvedExtraBtns = isApprovedView
+        ? `
+          <button type="button" class="btn sm green" data-gen-single="${escapeHtml(item.video_id)}">
+            <span>✨ Gen Timestamps</span>
+          </button>
+          <button type="button" class="btn sm" data-copy-prompt-pack="${escapeHtml(item.video_id)}">
+            <span>Copy Prompt+Transcript</span>
+          </button>
+          <button type="button" class="btn sm" data-edit-timestamps="${escapeHtml(item.video_id)}">
+            <span>${item.generated_timestamps ? "Edit Timestamps" : "Paste Timestamps"}</span>
+          </button>
+        `
+        : "";
+
       const triageButtons = isApprovedView
         ? `
           <button type="button" class="triage-btn undo" data-item-action="unattend" data-vid="${escapeHtml(item.video_id)}" title="Move back to Unattended" aria-label="Move back to Unattended">
@@ -2842,7 +3490,9 @@
             </div>
 
             <div class="idea-badges">
+              ${selectCheckHtml}
               ${statusPill}
+              ${tsBadge}
               ${isApprovedView ? renderStarsSvg(item.stars || 2) : ""}
               <span class="pill ${viralClass}">Virality ${item.virality_score}/100 · ${escapeHtml(item.virality_label)}</span>
               <span class="pill ok">Shorts: ${escapeHtml(item.clip_reliability)} (${escapeHtml(item.estimated_clips)})</span>
@@ -2864,6 +3514,7 @@
               <button type="button" class="btn sm" data-view-transcript="${escapeHtml(item.video_id)}">
                 <span>Read Transcript</span>
               </button>
+              ${approvedExtraBtns}
             </div>
           </div>
 
@@ -3018,6 +3669,294 @@
           }
         };
       });
+
+      container.querySelectorAll("[data-select-approved]").forEach((chk) => {
+        chk.onchange = () => {
+          const vid = chk.dataset.selectApproved;
+          let set = selectedApprovedByProfile.get(pid);
+          if (!set) {
+            set = new Set();
+            selectedApprovedByProfile.set(pid, set);
+          }
+          if (chk.checked) set.add(vid);
+          else set.delete(vid);
+        };
+      });
+
+      container.querySelectorAll("[data-gen-single]").forEach((btn) => {
+        btn.onclick = async () => {
+          const vid = btn.dataset.genSingle;
+          try {
+            await saveApprovedPromptSilently(pid);
+            const gemPid = document.getElementById("approvedGeminiAccountSelect").value || "";
+            const res = await api("/api/idea/queue", "POST", {
+              profile_id: pid,
+              action: "generate_gemini",
+              video_ids: [vid],
+              gemini_profile_id: gemPid,
+            });
+            showToast(res.message, 3500);
+            await refresh(false);
+          } catch (err) {
+            showToast(err.message);
+          }
+        };
+      });
+
+      container.querySelectorAll("[data-copy-prompt-pack]").forEach((btn) => {
+        btn.onclick = async () => {
+          const vid = btn.dataset.copyPromptPack;
+          try {
+            await saveApprovedPromptSilently(pid);
+            const res = await api(`/api/idea/prompt_pack?profile_id=${encodeURIComponent(pid)}&video_id=${encodeURIComponent(vid)}`);
+            await copyToClipboard(res.full_pack, btn, "Pack Copied!");
+            showToast("Copied Custom Prompt + Transcript pack! Paste straight into Claude.", 2800);
+          } catch (err) {
+            showToast(err.message);
+          }
+        };
+      });
+
+      container.querySelectorAll("[data-edit-timestamps]").forEach((btn) => {
+        btn.onclick = () => {
+          const vid = btn.dataset.editTimestamps;
+          const vItem = list.find(x => x.video_id === vid);
+          if (!vItem) return;
+          openTimestampModal(vItem.video_id, vItem.url, vItem.title, vItem.generated_timestamps || "");
+        };
+      });
+    }
+
+    async function saveApprovedPromptSilently(pid) {
+      const promptEl = document.getElementById("approvedPromptInput");
+      if (!pid || !promptEl) return;
+      const cur = (state?.idea_profiles?.[pid]?.custom_prompt) || "";
+      if (promptEl.value !== cur) {
+        await api("/api/idea/save", "POST", { profile_id: pid, custom_prompt: promptEl.value });
+        if (state?.idea_profiles?.[pid]) state.idea_profiles[pid].custom_prompt = promptEl.value;
+      }
+    }
+
+    function openTimestampModal(videoId, url, title, timestamps) {
+      activeTsModalVideoId = videoId || "";
+      document.getElementById("tsModalUrl").value = url || "";
+      document.getElementById("tsModalVideoTitle").value = title || "";
+      document.getElementById("tsModalBody").value = timestamps || "";
+      document.getElementById("timestampModal").classList.remove("hidden");
+    }
+
+    function renderIdeaQueueView(pid, item) {
+      const container = document.getElementById("ideaQueueView");
+      // Avoid wiping out an active textarea while user is editing
+      if (container.contains(document.activeElement) && ["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) {
+        return;
+      }
+      const q = item.queue || { items: [], output_folder: item.output_folder || "", subfolder_per_video: false };
+      const qItems = q.items || [];
+      const isSynced = state.active_mycliper_channel === pid;
+      const targets = item.resolved_targets || { youtube: [], instagram: [] };
+      const targetLabels = [
+        ...(targets.youtube || []).map(cid => `YT: ${state.channels?.[cid]?.name || cid}`),
+        ...(targets.instagram || []).map(aid => `IG: ${state.meta_accounts?.[aid]?.name || aid}`),
+      ];
+      const pipeBusy = Boolean(item.pipeline_running_job);
+
+      const cardsHtml = qItems.length
+        ? qItems.map((qi, idx) => {
+            const st = String(qi.status || "ready").toLowerCase();
+            const stCls = st === "clipped" ? "ok" : (st === "error" ? "err" : (st === "clipping" ? "busy" : "cyan"));
+            return `
+            <div class="queue-card" data-q-idx="${idx}">
+              <div class="queue-card-head">
+                <div>
+                  <div style="font-weight:700;font-size:14px;">Q${idx + 1}: ${escapeHtml(qi.title || qi.url)}</div>
+                  <div class="list-row-sub">${escapeHtml(qi.url)}</div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <span class="pill ${stCls}">${escapeHtml(st)}</span>
+                  <span class="pill gold">${qi.clip_count || 0} clip(s)</span>
+                  ${qi.generated_by ? `<span class="pill cyan">${escapeHtml(qi.generated_by)}</span>` : ""}
+                </div>
+              </div>
+              <textarea data-q-ts="${idx}">${escapeHtml(qi.timestamps || "")}</textarea>
+              <div class="queue-card-foot">
+                <span class="field-hint">Updated: ${escapeHtml((qi.updated_at || "").replace("T", " ").slice(0, 16) || "just now")}</span>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="btn sm primary" data-q-save="${idx}">Save Changes</button>
+                  <button type="button" class="btn sm danger-outline" data-q-del="${idx}">Delete</button>
+                </div>
+              </div>
+            </div>
+          `;
+          }).join("")
+        : `
+          <div class="empty-state">
+            <h3>Channel Queue is empty for ${escapeHtml(item.name || pid)}</h3>
+            <p>Approve videos in this channel and click "Generate in Claude" — or add any YouTube link + timestamps manually.</p>
+            <button type="button" class="btn primary" id="emptyAddQueueBtn">+ Add Custom Video to Queue</button>
+          </div>
+        `;
+
+      container.innerHTML = `
+        <section class="card" style="margin-bottom:14px;">
+          <div class="card-head">
+            <h2>Channel-Routed Queue: ${escapeHtml(item.name || pid)}</h2>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              ${targetLabels.map(lbl => `<span class="pill ok">${escapeHtml(lbl)}</span>`).join("") || `<span class="pill warn">No uploader matched</span>`}
+              <span class="pill ${isSynced ? "ok" : "cyan"}">${isSynced ? "Synced to MyCliper" : "Idle (Not Started)"}</span>
+            </div>
+          </div>
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div class="field full">
+              <label>Routed Output Clips Folder</label>
+              <div class="input-with-btn">
+                <input id="qOutputFolder" class="mono" type="text" value="${escapeHtml(q.output_folder || item.output_folder || "")}" />
+                <button type="button" class="folder-btn" id="pickQueueFolderBtn" title="Choose Output Folder">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="field full">
+              <div class="checkbox-row">
+                <label class="check-label">
+                  <input type="checkbox" id="qSubfolderChk" ${q.subfolder_per_video ? "checked" : ""} />
+                  <span>Create subfolder per source video in MyCliper</span>
+                </label>
+                <label class="check-label">
+                  <input type="checkbox" id="qInstallSchedChk" ${item.install_schedule_on_run ? "checked" : ""} />
+                  <span>Also enable daily macOS scheduler for this channel</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn sm" id="qAddCustomBtn">+ Add Video</button>
+              <button type="button" class="btn sm" id="qSaveRoutingBtn">Save Routing</button>
+              <button type="button" class="btn sm" id="qPushMyCliperBtn">Sync to MyCliper (${qItems.length})</button>
+              <button type="button" class="btn sm danger-outline" id="qClearAllBtn">Delete Queue</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn sm" id="qClipOnlyBtn" ${pipeBusy ? "disabled" : ""}>✂️ Clip Only</button>
+              <button type="button" class="btn green" id="qRunPipelineBtn" ${pipeBusy ? "disabled" : ""}>${pipeBusy ? "⏳ Running Pipeline..." : "🚀 Run Whole Pipeline (Clip & Upload)"}</button>
+              <button type="button" class="btn blue" id="qAutoPilotBtn" title="Skip Clipper adjustment prompt and auto-run queue" ${pipeBusy ? "disabled" : ""}>${pipeBusy ? "⏳ Running Pipeline..." : "🤖 Auto Pilot"}</button>
+            </div>
+          </div>
+        </section>
+        ${cardsHtml}
+      `;
+
+      const emptyAdd = document.getElementById("emptyAddQueueBtn");
+      if (emptyAdd) emptyAdd.onclick = () => openTimestampModal("", "", "", "");
+      document.getElementById("qAddCustomBtn").onclick = () => openTimestampModal("", "", "", "");
+
+      document.getElementById("pickQueueFolderBtn").onclick = async () => {
+        try {
+          const cur = document.getElementById("qOutputFolder").value;
+          const res = await api("/api/pick-folder", "POST", { current_path: cur, title: "Select Channel Output Folder" });
+          if (res.path) {
+            document.getElementById("qOutputFolder").value = res.path;
+            await api("/api/idea/queue", "POST", {
+              profile_id: pid,
+              action: "update_settings",
+              output_folder: res.path,
+              subfolder_per_video: document.getElementById("qSubfolderChk").checked,
+            });
+            showToast("Updated channel output folder.");
+            await refresh(false);
+          }
+        } catch (err) { showToast(err.message); }
+      };
+
+      document.getElementById("qSaveRoutingBtn").onclick = async () => {
+        try {
+          const res = await api("/api/idea/queue", "POST", {
+            profile_id: pid,
+            action: "update_settings",
+            output_folder: document.getElementById("qOutputFolder").value,
+            subfolder_per_video: document.getElementById("qSubfolderChk").checked,
+          });
+          showToast(res.message);
+          await refresh(false);
+        } catch (err) { showToast(err.message); }
+      };
+
+      document.getElementById("qClearAllBtn").onclick = async () => {
+        if (!qItems.length) { showToast("Channel queue is already empty."); return; }
+        if (!confirm(`Delete all ${qItems.length} item(s) in ${item.name || pid}'s queue?`)) return;
+        try {
+          const res = await api("/api/idea/queue", "POST", { profile_id: pid, action: "clear_queue" });
+          showToast(res.message);
+          await refresh(false);
+        } catch (err) { showToast(err.message); }
+      };
+
+      document.getElementById("qPushMyCliperBtn").onclick = async () => {
+        try {
+          const res = await api("/api/idea/queue", "POST", { profile_id: pid, action: "push_mycliper" });
+          showToast(res.message, 3500);
+          await refresh(false);
+        } catch (err) { showToast(err.message); }
+      };
+
+      const startChannelPipeline = async (skipUpload, autoPilot = false) => {
+        try {
+          const installSched = document.getElementById("qInstallSchedChk").checked;
+          const res = await api("/api/idea/queue", "POST", {
+            profile_id: pid,
+            action: "run_pipeline",
+            no_gemini: false,
+            install_schedule: installSched,
+            skip_upload: skipUpload,
+            auto_pilot: autoPilot,
+          });
+          showToast(res.message, 5000);
+          await refresh(false);
+        } catch (err) { showToast(err.message); }
+      };
+
+      document.getElementById("qClipOnlyBtn").onclick = () => startChannelPipeline(true, false);
+      document.getElementById("qRunPipelineBtn").onclick = () => startChannelPipeline(false, false);
+      document.getElementById("qAutoPilotBtn").onclick = () => startChannelPipeline(false, true);
+
+      container.querySelectorAll("[data-q-save]").forEach((btn) => {
+        btn.onclick = async () => {
+          const idx = Number(btn.dataset.qSave);
+          const qi = qItems[idx];
+          const ta = container.querySelector(`[data-q-ts="${idx}"]`);
+          if (!qi || !ta) return;
+          try {
+            const res = await api("/api/idea/queue", "POST", {
+              profile_id: pid,
+              action: "upsert",
+              video_id: qi.video_id || "",
+              url: qi.url,
+              title: qi.title,
+              timestamps: ta.value,
+            });
+            showToast(res.message);
+            await refresh(false);
+          } catch (err) { showToast(err.message); }
+        };
+      });
+
+      container.querySelectorAll("[data-q-del]").forEach((btn) => {
+        btn.onclick = async () => {
+          const idx = Number(btn.dataset.qDel);
+          const qi = qItems[idx];
+          if (!qi) return;
+          try {
+            const res = await api("/api/idea/queue", "POST", {
+              profile_id: pid,
+              action: "delete_item",
+              video_id: qi.video_id || "",
+              index: idx,
+            });
+            showToast(res.message);
+            await refresh(false);
+          } catch (err) { showToast(err.message); }
+        };
+      });
     }
 
     async function openTranscriptModal(pid, vid, title) {
@@ -3049,7 +3988,42 @@
       document.getElementById("iSrcSearch").checked = item.scrape_search !== false;
       document.getElementById("iFetchTrans").checked = item.fetch_transcripts !== false;
       document.getElementById("iKeywords").value = (item.keywords || []).join("\n");
+      document.getElementById("iOutputFolder").value = item.output_folder || "";
+      document.getElementById("iGemUrl").value = item.gem_url || "";
+      document.getElementById("iCustomPrompt").value = item.custom_prompt || "";
       document.getElementById("iProfileDir").value = item.profile_dir || "";
+      document.getElementById("iInstallSchedOnRun").checked = Boolean(item.install_schedule_on_run);
+
+      const selectedYt = new Set(item.resolved_targets?.youtube || item.target_youtube_channels || []);
+      const ytBox = document.getElementById("iTargetYtBox");
+      ytBox.innerHTML = Object.entries(state?.channels || {}).map(([cid, c]) => `
+        <label class="check-label">
+          <input type="checkbox" data-target-yt="${escapeHtml(cid)}" ${selectedYt.has(cid) ? "checked" : ""} />
+          <span>YouTube: ${escapeHtml(c.name || cid)}</span>
+        </label>
+      `).join("") || `<span class="field-hint">No YouTube channels configured</span>`;
+
+      const selectedIg = new Set(item.resolved_targets?.instagram || item.target_meta_accounts || []);
+      const igBox = document.getElementById("iTargetIgBox");
+      igBox.innerHTML = Object.entries(state?.meta_accounts || {}).map(([aid, a]) => `
+        <label class="check-label">
+          <input type="checkbox" data-target-ig="${escapeHtml(aid)}" ${selectedIg.has(aid) ? "checked" : ""} />
+          <span>IG/Meta: ${escapeHtml(a.name || aid)}</span>
+        </label>
+      `).join("");
+    }
+
+    function populateApprovedGeminiDropdown() {
+      const sel = document.getElementById("approvedGeminiAccountSelect");
+      if (!sel || !state) return;
+      const cur = sel.value;
+      const gems = Object.entries(state.gemini_profiles || {});
+      sel.innerHTML = `<option value="">Auto Rotate (Pro → Free)</option>` + gems.map(([gid, g]) => {
+        const tag = String(g.tier || "free").toUpperCase();
+        const cd = g.on_cooldown ? " [Cooldown]" : "";
+        return `<option value="${escapeHtml(gid)}">${escapeHtml(g.name || gid)} (${tag})${cd}</option>`;
+      }).join("");
+      if (cur && state.gemini_profiles?.[cur]) sel.value = cur;
     }
 
     function renderIdeaWorkspace(refillForm = true) {
@@ -3060,12 +4034,15 @@
 
       document.getElementById("ideaTitle").textContent = item.name || pid;
       let statusPart = "";
-      if (item.running_job) statusPart = ` • Status: ${item.running_job}`;
+      if (item.pipeline_running_job) statusPart = ` • Status: ${item.pipeline_running_job}`;
+      else if (item.gemini_running_job) statusPart = ` • Status: ${item.gemini_running_job}`;
+      else if (item.running_job) statusPart = ` • Status: ${item.running_job}`;
+      else if (item.pipeline_last_status && item.pipeline_last_status.status === "error") statusPart = ` • Pipeline Error: ${item.pipeline_last_status.message}`;
       else if (item.last_status && item.last_status.status === "error") statusPart = ` • Error: ${item.last_status.message}`;
 
       document.getElementById("ideaSub").textContent =
         `ID: ${pid} • Chrome: ${item.profile_initialized ? "Ready" : "Needs training/login"} • ` +
-        `Min: ${item.min_duration_minutes || 23}m` + statusPart;
+        `Min: ${item.min_duration_minutes || 23}m • Queued: ${item.queue_count || 0}` + statusPart;
 
       const scrapeBtn = document.getElementById("ideaScrapeBtn");
       const scrapeLabel = document.getElementById("ideaScrapeLabel");
@@ -3089,23 +4066,101 @@
 
       document.getElementById("tabUnattendedCount").textContent = String(item.unattended_count || 0);
       document.getElementById("tabApprovedCount").textContent = String(item.approved_count || 0);
+      document.getElementById("tabQueueCount").textContent = String(item.queue_count || 0);
       document.getElementById("dismissedCountVal").textContent = String(item.dismissed_count || 0);
 
-      const showFeed = activeIdeaTab !== "settings";
-      document.getElementById("ideaFeedView").classList.toggle("hidden", !showFeed);
-      document.getElementById("ideaSettingsView").classList.toggle("hidden", showFeed);
-      document.getElementById("copyAllApprovedBtn").classList.toggle("hidden", activeIdeaTab !== "approved");
-      document.getElementById("clearUnattendedBtn").classList.toggle("hidden", activeIdeaTab === "approved");
-      document.getElementById("clearApprovedBtn").classList.toggle("hidden", activeIdeaTab === "unattended");
+      const isFeed = activeIdeaTab === "unattended" || activeIdeaTab === "approved";
+      const isQueue = activeIdeaTab === "queue";
+      const isSettings = activeIdeaTab === "settings";
 
-      if (showFeed) {
+      document.getElementById("ideaPromptPanel").classList.toggle("hidden", activeIdeaTab !== "approved");
+      document.getElementById("ideaFeedView").classList.toggle("hidden", !isFeed);
+      document.getElementById("ideaQueueView").classList.toggle("hidden", !isQueue);
+      document.getElementById("ideaSettingsView").classList.toggle("hidden", !isSettings);
+      document.getElementById("copyAllApprovedBtn").classList.toggle("hidden", activeIdeaTab !== "approved");
+      document.getElementById("clearUnattendedBtn").classList.toggle("hidden", activeIdeaTab !== "unattended");
+      document.getElementById("clearApprovedBtn").classList.toggle("hidden", activeIdeaTab !== "approved");
+
+      if (activeIdeaTab === "approved") {
+        populateApprovedGeminiDropdown();
+        const promptEl = document.getElementById("approvedPromptInput");
+        if (refillForm || lastPromptProfileId !== pid || document.activeElement !== promptEl) {
+          if (lastPromptProfileId !== pid || refillForm) {
+            promptEl.value = item.custom_prompt || "";
+            lastPromptProfileId = pid;
+          }
+        }
+        const gemStatus = document.getElementById("geminiChannelStatusText");
+        if (item.pipeline_running_job) {
+          gemStatus.textContent = item.pipeline_running_job;
+        } else if (item.gemini_running_job) {
+          gemStatus.textContent = item.gemini_running_job;
+        } else if (item.gemini_last_status) {
+          gemStatus.textContent = item.gemini_last_status.message || "Ready";
+        } else {
+          gemStatus.textContent = item.custom_prompt ? "Custom prompt saved" : "Using default Shorts prompt (or paste yours above)";
+        }
+        const busyGem = Boolean(item.gemini_running_job || item.pipeline_running_job);
+        document.getElementById("genSelectedGeminiBtn").disabled = busyGem;
+        document.getElementById("genMissingGeminiBtn").disabled = busyGem;
+        document.getElementById("runSelectedPipelineBtn").disabled = busyGem;
+      }
+
+      if (isFeed) {
         renderIdeaFeed(pid, item);
+      } else if (isQueue) {
+        renderIdeaQueueView(pid, item);
       } else if (refillForm) {
         fillIdeaForm(pid, item);
       }
 
       const logEl = document.getElementById("ideaLogBox");
-      logEl.textContent = (state.idea_logs || []).length ? state.idea_logs.join("\n") : "No scraper logs yet.";
+      const combinedLogs = [
+        ...(state.idea_logs || []),
+        ...(state.gemini_logs || []).map(l => `[Claude] ${l}`),
+        ...(state.pipeline_logs || []).map(l => `[Pipeline] ${l}`),
+      ].slice(-110);
+      logEl.textContent = combinedLogs.length ? combinedLogs.join("\n") : "No scraper logs yet.";
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function fillGeminiForm(gid, gitem) {
+      document.getElementById("gName").value = gitem.name || "";
+      document.getElementById("gTier").value = gitem.tier || "free";
+      document.getElementById("gPriority").value = gitem.priority ?? 1;
+      document.getElementById("gModel").value = gitem.preferred_model || "auto";
+      document.getElementById("gDelay").value = state.gemini_delay_sec ?? 18;
+      document.getElementById("gEnabled").checked = gitem.enabled !== false;
+      document.getElementById("gGemUrl").value = gitem.gem_url || "";
+      document.getElementById("gProfileDir").value = gitem.profile_dir || "";
+    }
+
+    function renderGeminiWorkspace(refillForm = true) {
+      const gid = currentId();
+      const map = state.gemini_profiles || {};
+      if (!gid || !map[gid]) return;
+      const gitem = map[gid];
+
+      document.getElementById("gemTitle").textContent = gitem.name || gid;
+      const statusTxt = gitem.running_job
+        ? gitem.running_job
+        : (gitem.on_cooldown ? `Cooldown until ${String(gitem.cooldown_until || "").replace("T", " ")}` : (gitem.enabled === false ? "Paused" : "Active"));
+      document.getElementById("gemSub").textContent =
+        `ID: ${gid} • Chrome: ${gitem.profile_initialized ? "Signed in" : "Need Google Sign-In"} • ${statusTxt}`;
+
+      document.getElementById("mGemTier").textContent = String(gitem.tier || "free").toUpperCase();
+      document.getElementById("mGemStatus").textContent = statusTxt;
+      document.getElementById("mGemPriority").textContent = String(gitem.priority ?? 1);
+      document.getElementById("mGemToday").textContent = String(gitem.requests_today ?? 0);
+      document.getElementById("mGemLastUsed").textContent = gitem.last_used_at
+        ? gitem.last_used_at.replace("T", " ").slice(5, 16)
+        : "Never used";
+      document.getElementById("mGemDelay").textContent = `${state.gemini_delay_sec ?? 18}s`;
+
+      if (refillForm) fillGeminiForm(gid, gitem);
+
+      const logEl = document.getElementById("geminiLogBox");
+      logEl.textContent = (state.gemini_logs || []).length ? state.gemini_logs.join("\n") : "No Claude automation logs yet.";
       logEl.scrollTop = logEl.scrollHeight;
     }
 
@@ -3368,16 +4423,22 @@
         ? String(totalNewsCount)
         : String(Object.keys(newsProfiles).length);
 
+      const gemProfiles = state.gemini_profiles || {};
+      document.getElementById("badgeGemini").textContent = String(Object.keys(gemProfiles).length);
+
       const isUploadSupported = activePlatform === "youtube" || activePlatform === "instagram";
       const isExtractYoutube = activePlatform === "extract_youtube";
       const isExtractNews = activePlatform === "extract_news";
+      const isGemini = activePlatform === "gemini_accounts";
 
       document.getElementById("activeWorkspace").classList.toggle("hidden", !isUploadSupported);
       document.getElementById("extractorWorkspace").classList.toggle("hidden", !isExtractYoutube);
       document.getElementById("newsWorkspace").classList.toggle("hidden", !isExtractNews);
-      document.getElementById("comingSoonWorkspace").classList.toggle("hidden", isUploadSupported || isExtractYoutube || isExtractNews);
+      document.getElementById("geminiWorkspace").classList.toggle("hidden", !isGemini);
+      document.getElementById("comingSoonWorkspace").classList.toggle("hidden", isUploadSupported || isExtractYoutube || isExtractNews || isGemini);
 
       renderAccountsSidebar();
+      renderAutoWatcher();
 
       if (isExtractYoutube) {
         renderIdeaWorkspace(refillForm);
@@ -3386,6 +4447,11 @@
 
       if (isExtractNews) {
         renderNewsWorkspace(refillForm);
+        return;
+      }
+
+      if (isGemini) {
+        renderGeminiWorkspace(refillForm);
         return;
       }
 
@@ -3419,6 +4485,31 @@
       renderLogs();
     }
 
+    function renderAutoWatcher() {
+      const au = state && state.auto_uploader ? state.auto_uploader : null;
+      if (!au) return;
+      const enabledEl = document.getElementById("autoWatcherEnabled");
+      const minEl = document.getElementById("autoWatcherMinFiles");
+      const statusEl = document.getElementById("autoWatcherStatus");
+      if (enabledEl && document.activeElement !== enabledEl) {
+        enabledEl.checked = au.enabled !== false;
+      }
+      if (minEl && document.activeElement !== minEl) {
+        minEl.value = String(au.min_files || 3);
+      }
+      if (statusEl) {
+        if (au.enabled === false) {
+          statusEl.textContent = "Paused — toggle on to auto-upload when clips arrive.";
+        } else {
+          const scanText = au.last_scan_at ? `Last scan ${au.last_scan_at}` : "Scanning...";
+          const trig = (au.last_triggered || []).length
+            ? ` • Launched: ${au.last_triggered.map(t => `${t.name} (${t.count})`).join(", ")}`
+            : "";
+          statusEl.textContent = `Watching folders (auto-launches at ${au.min_files || 3}+ settled clips, simultaneous with clipper) • ${scanText}${trig}`;
+        }
+      }
+    }
+
     async function refresh(refillForm = false) {
       try {
         state = await api("/api/state");
@@ -3443,7 +4534,30 @@
           scrape_search: document.getElementById("iSrcSearch").checked,
           fetch_transcripts: document.getElementById("iFetchTrans").checked,
           keywords: document.getElementById("iKeywords").value,
+          output_folder: document.getElementById("iOutputFolder").value,
+          gem_url: document.getElementById("iGemUrl").value,
+          custom_prompt: document.getElementById("iCustomPrompt").value,
           profile_dir: document.getElementById("iProfileDir").value,
+          install_schedule_on_run: document.getElementById("iInstallSchedOnRun").checked,
+          target_youtube_channels: Array.from(document.querySelectorAll("[data-target-yt]:checked")).map(el => el.dataset.targetYt),
+          target_meta_accounts: Array.from(document.querySelectorAll("[data-target-ig]:checked")).map(el => el.dataset.targetIg),
+        });
+        showToast(res.message);
+        await refresh(true);
+        return;
+      }
+
+      if (isGeminiPlatform()) {
+        const res = await api("/api/gemini/save", "POST", {
+          profile_id: id,
+          name: document.getElementById("gName").value,
+          tier: document.getElementById("gTier").value,
+          priority: Number(document.getElementById("gPriority").value),
+          preferred_model: document.getElementById("gModel").value,
+          delay_between_videos_sec: Number(document.getElementById("gDelay").value),
+          enabled: document.getElementById("gEnabled").checked,
+          gem_url: document.getElementById("gGemUrl").value,
+          profile_dir: document.getElementById("gProfileDir").value,
         });
         showToast(res.message);
         await refresh(true);
@@ -3486,6 +4600,7 @@
         schedule_slot_index: Number(document.getElementById("fSlotIdx").value),
         after_upload: document.getElementById("fAfter").value,
         sort_order: document.getElementById("fSort").value,
+        headless: document.getElementById("fHeadless") ? document.getElementById("fHeadless").value !== "false" : true,
         video_folder: document.getElementById("fFolder").value,
         thumbnail_folder: document.getElementById("fThumbFolder").value,
         profile_dir: document.getElementById("fProfile").value,
@@ -3596,6 +4711,10 @@
       pickFolder("fProfile", "Select Chrome Profile Folder").catch(e => showToast(e.message));
     document.getElementById("pickIdeaProfileBtn").onclick = () =>
       pickFolder("iProfileDir", "Select Scraper Chrome Profile Folder").catch(e => showToast(e.message));
+    document.getElementById("pickIdeaOutputBtn").onclick = () =>
+      pickFolder("iOutputFolder", "Select MyCliper Channel Output Folder").catch(e => showToast(e.message));
+    document.getElementById("pickGemProfileBtn").onclick = () =>
+      pickFolder("gProfileDir", "Select Claude Chrome Profile Folder").catch(e => showToast(e.message));
     document.getElementById("pickNewsExportBtn").onclick = () =>
       pickFolder("nExportFolder", "Select Google Drive / News Export Folder").catch(e => showToast(e.message));
     document.getElementById("pickNewsProfileBtn").onclick = () =>
@@ -3604,7 +4723,169 @@
     document.getElementById("saveBtn").onclick = () => saveCurrentProfile().catch(e => showToast(e.message));
     document.getElementById("saveIdeaBtn").onclick = () => saveCurrentProfile().catch(e => showToast(e.message));
     document.getElementById("saveNewsBtn").onclick = () => saveCurrentProfile().catch(e => showToast(e.message));
+    document.getElementById("saveGemBtn").onclick = () => saveCurrentProfile().catch(e => showToast(e.message));
     document.getElementById("loginBtn").onclick = () => runAction("login").catch(e => showToast(e.message));
+
+    document.getElementById("saveChannelPromptBtn").onclick = async () => {
+      const pid = currentId();
+      if (!pid) return;
+      try {
+        const promptVal = document.getElementById("approvedPromptInput").value;
+        await api("/api/idea/save", "POST", { profile_id: pid, custom_prompt: promptVal });
+        if (state?.idea_profiles?.[pid]) state.idea_profiles[pid].custom_prompt = promptVal;
+        showToast("Saved channel custom prompt!", 2200);
+      } catch (e) { showToast(e.message); }
+    };
+
+    document.getElementById("selectAllApprovedChk").onchange = (e) => {
+      const pid = currentId();
+      const item = currentMap()[pid];
+      if (!pid || !item) return;
+      const set = new Set();
+      if (e.target.checked) {
+        for (const v of (item.approved_items || [])) set.add(v.video_id);
+      }
+      selectedApprovedByProfile.set(pid, set);
+      renderIdeaFeed(pid, item);
+    };
+
+    document.getElementById("genSelectedGeminiBtn").onclick = async () => {
+      const pid = currentId();
+      if (!pid) return;
+      const set = selectedApprovedByProfile.get(pid);
+      const vids = set ? Array.from(set) : [];
+      if (!vids.length) {
+        showToast("Select at least one approved video first (checkbox on each card).");
+        return;
+      }
+      try {
+        await saveApprovedPromptSilently(pid);
+        const gemPid = document.getElementById("approvedGeminiAccountSelect").value || "";
+        const res = await api("/api/idea/queue", "POST", {
+          profile_id: pid,
+          action: "generate_gemini",
+          video_ids: vids,
+          gemini_profile_id: gemPid,
+        });
+        showToast(res.message, 4000);
+        await refresh(false);
+      } catch (e) { showToast(e.message); }
+    };
+
+    document.getElementById("genMissingGeminiBtn").onclick = async () => {
+      const pid = currentId();
+      if (!pid) return;
+      try {
+        await saveApprovedPromptSilently(pid);
+        const gemPid = document.getElementById("approvedGeminiAccountSelect").value || "";
+        const res = await api("/api/idea/queue", "POST", {
+          profile_id: pid,
+          action: "generate_gemini",
+          video_ids: [],
+          gemini_profile_id: gemPid,
+        });
+        showToast(res.message, 4000);
+        await refresh(false);
+      } catch (e) { showToast(e.message); }
+    };
+
+    const runSelectedPipeline = async (autoPilot = false) => {
+      const pid = currentId();
+      if (!pid) return;
+      const set = selectedApprovedByProfile.get(pid);
+      const vids = set ? Array.from(set) : [];
+      if (!vids.length) {
+        showToast("Select at least one approved video first (checkbox on each card).");
+        return;
+      }
+      try {
+        await saveApprovedPromptSilently(pid);
+        const gemPid = document.getElementById("approvedGeminiAccountSelect").value || "";
+        const installSched = Boolean(state?.idea_profiles?.[pid]?.install_schedule_on_run);
+        const res = await api("/api/idea/queue", "POST", {
+          profile_id: pid,
+          action: "run_pipeline",
+          video_ids: vids,
+          gemini_profile_id: gemPid,
+          install_schedule: installSched,
+          auto_pilot: autoPilot,
+        });
+        showToast(res.message, 5000);
+        await refresh(false);
+      } catch (e) { showToast(e.message); }
+    };
+
+    document.getElementById("runSelectedPipelineBtn").onclick = () => runSelectedPipeline(false);
+    document.getElementById("autoPilotSelectedBtn").onclick = () => runSelectedPipeline(true);
+
+    document.getElementById("deleteIdeaChannelBtn").onclick = async () => {
+      const pid = currentId();
+      const item = currentMap()[pid];
+      if (!pid || !item) return;
+      if (!confirm(`Delete channel "${item.name || pid}" and its routed queue?`)) return;
+      try {
+        const res = await api("/api/idea/delete", "POST", { profile_id: pid });
+        showToast(res.message);
+        activeIds.extract_youtube = null;
+        await refresh(true);
+      } catch (e) { showToast(e.message); }
+    };
+
+    document.getElementById("gemLoginBtn").onclick = async () => {
+      const gid = currentId();
+      if (!gid) return;
+      try {
+        const res = await api("/api/gemini/action", "POST", { profile_id: gid, action: "login" });
+        showToast(res.message, 6000);
+        await refresh(false);
+      } catch (e) { showToast(e.message); }
+    };
+
+    document.getElementById("gemClearCooldownBtn").onclick = async () => {
+      const gid = currentId();
+      if (!gid) return;
+      try {
+        const res = await api("/api/gemini/action", "POST", { profile_id: gid, action: "clear_cooldown" });
+        showToast(res.message);
+        await refresh(false);
+      } catch (e) { showToast(e.message); }
+    };
+
+    document.getElementById("deleteGemBtn").onclick = async () => {
+      const gid = currentId();
+      const item = currentMap()[gid];
+      if (!gid || !item) return;
+      if (!confirm(`Delete Claude Chrome profile "${item.name || gid}"?`)) return;
+      try {
+        const res = await api("/api/gemini/delete", "POST", { profile_id: gid });
+        showToast(res.message);
+        activeIds.gemini_accounts = null;
+        await refresh(true);
+      } catch (e) { showToast(e.message); }
+    };
+
+    document.getElementById("closeTsModalBtn").onclick = () => document.getElementById("timestampModal").classList.add("hidden");
+    document.getElementById("cancelTsModalBtn").onclick = () => document.getElementById("timestampModal").classList.add("hidden");
+    document.getElementById("timestampModal").addEventListener("click", (e) => {
+      if (e.target.id === "timestampModal") e.currentTarget.classList.add("hidden");
+    });
+    document.getElementById("saveTsModalBtn").onclick = async () => {
+      const pid = currentId();
+      if (!pid) return;
+      try {
+        const res = await api("/api/idea/queue", "POST", {
+          profile_id: pid,
+          action: "upsert",
+          video_id: activeTsModalVideoId,
+          url: document.getElementById("tsModalUrl").value,
+          title: document.getElementById("tsModalVideoTitle").value,
+          timestamps: document.getElementById("tsModalBody").value,
+        });
+        document.getElementById("timestampModal").classList.add("hidden");
+        showToast(res.message);
+        await refresh(false);
+      } catch (e) { showToast(e.message); }
+    };
 
     document.getElementById("convertImagesBtn").onclick = async () => {
       try {
@@ -3629,6 +4910,134 @@
 
     document.getElementById("ideaScrapeBtn").onclick = () =>
       triggerIdeaScrape().catch(e => showToast(e.message));
+
+    function parseYouTubeVideoIdClient(text) {
+      const s = (text || "").trim();
+      if (!s) return null;
+      if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+      const patterns = [
+        /[?&]v=([A-Za-z0-9_-]{11})/,
+        /youtu\.be\/([A-Za-z0-9_-]{11})/,
+        /youtube\.com\/(?:shorts|live|embed|v)\/([A-Za-z0-9_-]{11})/,
+      ];
+      for (const re of patterns) {
+        const m = s.match(re);
+        if (m) return m[1];
+      }
+      return null;
+    }
+
+    async function extractUrlToApproved(pid, urlOrId, switchTab = true) {
+      const res = await api("/api/idea/extract_url", "POST", { profile_id: pid, url: urlOrId });
+      showToast(res.message || "Extracted & added to Approved Safe!", 3200);
+      await refresh(false);
+      if (switchTab && activeIdeaTab !== "approved") {
+        setIdeaTab("approved");
+      }
+      return res;
+    }
+
+    function renderQuickSearchResults(pid, query, results) {
+      const box = document.getElementById("ideaQuickSearchResults");
+      if (!results || !results.length) {
+        box.innerHTML = `
+          <div class="quick-search-head">
+            <span>No YouTube videos found for "${escapeHtml(query)}".</span>
+            <button type="button" class="btn sm" id="closeQuickSearchBtn">Close</button>
+          </div>
+        `;
+        box.classList.remove("hidden");
+        const closeBtn = document.getElementById("closeQuickSearchBtn");
+        if (closeBtn) closeBtn.onclick = () => box.classList.add("hidden");
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="quick-search-head">
+          <span>Search results for "${escapeHtml(query)}" (${results.length}) — click Extract &amp; Approve to add to Approved Safe</span>
+          <button type="button" class="btn sm" id="closeQuickSearchBtn">Close</button>
+        </div>
+        ${results.map((r) => `
+          <div class="quick-search-item">
+            <img class="quick-search-thumb" src="${escapeHtml(r.thumbnail)}" alt="" loading="lazy" />
+            <div class="quick-search-meta">
+              <div class="quick-search-title" title="${escapeHtml(r.title)}">${escapeHtml(r.title)}</div>
+              <div class="quick-search-sub">
+                ${escapeHtml(r.channel)} • ${escapeHtml(r.duration_label)} • ${formatCompactViews(r.view_count)} views
+              </div>
+            </div>
+            <button type="button" class="btn sm primary" data-quick-extract-url="${escapeHtml(r.url)}">Extract &amp; Approve</button>
+          </div>
+        `).join("")}
+      `;
+      box.classList.remove("hidden");
+
+      const closeBtn = document.getElementById("closeQuickSearchBtn");
+      if (closeBtn) closeBtn.onclick = () => box.classList.add("hidden");
+
+      box.querySelectorAll("[data-quick-extract-url]").forEach((btn) => {
+        btn.onclick = async () => {
+          const targetUrl = btn.dataset.quickExtractUrl;
+          btn.disabled = true;
+          const prev = btn.textContent;
+          btn.textContent = "Extracting...";
+          try {
+            await extractUrlToApproved(pid, targetUrl, false);
+            btn.textContent = "Approved ✓";
+            btn.classList.remove("primary");
+            btn.classList.add("green");
+          } catch (err) {
+            showToast(err.message);
+            btn.disabled = false;
+            btn.textContent = prev;
+          }
+        };
+      });
+    }
+
+    async function handleQuickExtractOrSearch() {
+      const pid = currentId();
+      const inputEl = document.getElementById("ideaQuickExtractInput");
+      const btn = document.getElementById("ideaQuickExtractBtn");
+      const raw = (inputEl.value || "").trim();
+      if (!pid) {
+        showToast("Select a clipper profile first.");
+        return;
+      }
+      if (!raw) {
+        showToast("Paste a YouTube link or enter search keywords.");
+        return;
+      }
+
+      const vid = parseYouTubeVideoIdClient(raw);
+      btn.disabled = true;
+      const prevText = btn.textContent;
+      try {
+        if (vid) {
+          btn.textContent = "Extracting...";
+          await extractUrlToApproved(pid, raw, true);
+          inputEl.value = "";
+          document.getElementById("ideaQuickSearchResults").classList.add("hidden");
+        } else {
+          btn.textContent = "Searching...";
+          const res = await api("/api/idea/search_youtube", "POST", { query: raw, max_results: 8 });
+          renderQuickSearchResults(pid, raw, res.results || []);
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    }
+
+    document.getElementById("ideaQuickExtractBtn").onclick = () => handleQuickExtractOrSearch();
+    document.getElementById("ideaQuickExtractInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleQuickExtractOrSearch();
+      }
+    });
 
     document.getElementById("newsLoginBtn").onclick = async () => {
       try {
@@ -3851,10 +5260,14 @@
         ? "ig_2"
         : (activePlatform === "extract_youtube"
             ? "scraper_4"
-            : (activePlatform === "extract_news" ? "news_3" : "channel_4"));
+            : (activePlatform === "extract_news"
+                ? "news_3"
+                : (activePlatform === "gemini_accounts" ? "claude_free_3" : "channel_4")));
       const label = activePlatform === "extract_youtube"
-        ? "Idea Scraper profile"
-        : (activePlatform === "extract_news" ? "News profile" : activePlatform + " profile");
+        ? "Channel / Idea Scraper profile"
+        : (activePlatform === "extract_news"
+            ? "News profile"
+            : (activePlatform === "gemini_accounts" ? "Claude Chrome profile" : activePlatform + " profile"));
       const id = prompt(`Enter new ${label} ID (e.g. ${hint}):`);
       if (!id) return;
       const cleanId = id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
@@ -3865,6 +5278,8 @@
         await api("/api/idea/save", "POST", { profile_id: cleanId, name: cleanId });
       } else if (activePlatform === "extract_news") {
         await api("/api/news/save", "POST", { profile_id: cleanId, name: cleanId });
+      } else if (activePlatform === "gemini_accounts") {
+        await api("/api/gemini/save", "POST", { profile_id: cleanId, name: cleanId, tier: "free" });
       } else {
         await api("/api/channel/save", "POST", { channel_id: cleanId, name: cleanId });
       }
@@ -3873,8 +5288,663 @@
       showToast(`Added ${cleanId}`);
     };
 
-    refresh(true);
+    async function saveAutoWatcherSettings() {
+      const enabled = document.getElementById("autoWatcherEnabled").checked;
+      const minFiles = Math.max(1, Number(document.getElementById("autoWatcherMinFiles").value || 3));
+      const res = await api("/api/auto-uploader/save", "POST", {
+        enabled,
+        min_files: minFiles,
+      });
+      if (res && res.message) showToast(res.message);
+      await refresh(false);
+    }
+
+    document.getElementById("autoWatcherEnabled").addEventListener("change", () => {
+      saveAutoWatcherSettings().catch(e => showToast(e.message));
+    });
+    document.getElementById("autoWatcherMinFiles").addEventListener("change", () => {
+      saveAutoWatcherSettings().catch(e => showToast(e.message));
+    });
+    document.getElementById("autoWatcherScanBtn").onclick = async () => {
+      try {
+        const res = await api("/api/auto-uploader/scan", "POST", { force: true });
+        if (res && res.message) showToast(res.message);
+        await refresh(false);
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    // Multi-Launch (Clippers & Uploaders destined to specific paths)
+    let mlDraftTargets = [];
+
+    function _mlChannelOptions(selectedId, mapObj) {
+      const entries = Object.entries(mapObj || {});
+      let html = `<option value="">None</option>`;
+      for (const [id, cfg] of entries) {
+        const label = (cfg && cfg.name) ? `${cfg.name} (${id})` : id;
+        const sel = id === selectedId ? "selected" : "";
+        html += `<option value="${escapeHtml(id)}" ${sel}>${escapeHtml(label)}</option>`;
+      }
+      return html;
+    }
+
+    function renderMultiLaunchRows() {
+      const box = document.getElementById("mlRowsContainer");
+      if (!box) return;
+      if (!mlDraftTargets.length) {
+        box.innerHTML = `<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:13px;">No path targets yet. Click <b>+ Add Path Target</b> below.</div>`;
+        return;
+      }
+      const ytMap = (state && state.channels) || {};
+      const igMap = (state && state.meta_accounts) || {};
+      box.innerHTML = mlDraftTargets.map((row, idx) => `
+        <div style="border:1px solid var(--border-subtle);border-radius:10px;padding:12px;background:rgba(255,255,255,0.02);display:flex;flex-direction:column;gap:8px;">
+          <div style="display:grid;grid-template-columns:150px 1fr auto;gap:8px;align-items:center;">
+            <input type="text" value="${escapeHtml(row.name || "")}" placeholder="Label (e.g. Fin Clips)" data-ml-idx="${idx}" data-ml-field="name" />
+            <div class="input-with-btn">
+              <input class="mono" type="text" value="${escapeHtml(row.path || "")}" placeholder="/Users/.../clips-folder" data-ml-idx="${idx}" data-ml-field="path" />
+              <button type="button" class="btn sm folder-btn" data-ml-browse="${idx}">Browse</button>
+            </div>
+            <button type="button" class="btn sm danger-outline" data-ml-remove="${idx}">Remove</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+                <input type="checkbox" ${row.launch_clipper ? "checked" : ""} data-ml-idx="${idx}" data-ml-field="launch_clipper" />
+                <span>Launch Clipper</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;">
+                <span style="color:var(--text-muted);">YouTube:</span>
+                <select data-ml-idx="${idx}" data-ml-field="youtube_channel_id" style="min-width:140px;">
+                  ${_mlChannelOptions(row.youtube_channel_id || "", ytMap)}
+                </select>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;">
+                <span style="color:var(--text-muted);">Instagram:</span>
+                <select data-ml-idx="${idx}" data-ml-field="instagram_account_id" style="min-width:140px;">
+                  ${_mlChannelOptions(row.instagram_account_id || "", igMap)}
+                </select>
+              </label>
+            </div>
+            <button type="button" class="btn sm blue" data-ml-launch-one="${idx}">Launch Row</button>
+          </div>
+        </div>
+      `).join("");
+
+      box.querySelectorAll("[data-ml-field]").forEach(el => {
+        const evt = el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input";
+        el.addEventListener(evt, () => {
+          const i = Number(el.dataset.mlIdx);
+          const f = el.dataset.mlField;
+          mlDraftTargets[i][f] = el.type === "checkbox" ? el.checked : el.value;
+        });
+      });
+
+      box.querySelectorAll("[data-ml-browse]").forEach(btn => {
+        btn.onclick = async () => {
+          const i = Number(btn.dataset.mlBrowse);
+          try {
+            const res = await api("/api/pick-folder", "POST", { initial_dir: mlDraftTargets[i].path || "" });
+            if (res && res.folder) {
+              mlDraftTargets[i].path = res.folder;
+              if (!mlDraftTargets[i].name) {
+                mlDraftTargets[i].name = res.folder.split("/").filter(Boolean).pop() || "Target";
+              }
+              renderMultiLaunchRows();
+            }
+          } catch (e) {
+            showToast(e.message);
+          }
+        };
+      });
+
+      box.querySelectorAll("[data-ml-remove]").forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.mlRemove);
+          mlDraftTargets.splice(i, 1);
+          renderMultiLaunchRows();
+        };
+      });
+
+      box.querySelectorAll("[data-ml-launch-one]").forEach(btn => {
+        btn.onclick = async () => {
+          const i = Number(btn.dataset.mlLaunchOne);
+          const row = mlDraftTargets[i];
+          if (!row || !String(row.path || "").trim()) {
+            showToast("Please set a folder path first.");
+            return;
+          }
+          try {
+            const res = await api("/api/multi-launch/run", "POST", { targets: [row] });
+            showToast(res.message || "Launched!");
+            await refresh(false);
+          } catch (e) {
+            showToast(e.message);
+          }
+        };
+      });
+    }
+
+    document.getElementById("openMultiLaunchBtn").onclick = () => {
+      mlDraftTargets = JSON.parse(JSON.stringify((state && state.multi_launch_presets) || []));
+      if (!mlDraftTargets.length) {
+        mlDraftTargets.push({ name: "", path: "", launch_clipper: true, youtube_channel_id: "", instagram_account_id: "" });
+      }
+      renderMultiLaunchRows();
+      document.getElementById("multiLaunchModal").classList.remove("hidden");
+    };
+
+    document.getElementById("closeMlModalBtn").onclick = () => {
+      document.getElementById("multiLaunchModal").classList.add("hidden");
+    };
+
+    document.getElementById("mlAddRowBtn").onclick = () => {
+      mlDraftTargets.push({ name: "", path: "", launch_clipper: true, youtube_channel_id: "", instagram_account_id: "" });
+      renderMultiLaunchRows();
+    };
+
+    document.getElementById("mlSaveBtn").onclick = async () => {
+      try {
+        const res = await api("/api/multi-launch/save", "POST", { targets: mlDraftTargets });
+        showToast(res.message || "Saved presets.");
+        await refresh(false);
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    document.getElementById("mlLaunchAllBtn").onclick = async () => {
+      const valid = mlDraftTargets.filter(r => String(r.path || "").trim());
+      if (!valid.length) {
+        showToast("Add at least one path target first.");
+        return;
+      }
+      try {
+        await api("/api/multi-launch/save", "POST", { targets: valid });
+        const res = await api("/api/multi-launch/run", "POST", { targets: valid });
+        showToast(res.message || "Launched selected clippers & uploaders!");
+        await refresh(false);
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    // --- Viral Upload (Today & Tomorrow) Modal ---
+    let viralSelectedFiles = [];
+
+    function populateViralTargetSelects() {
+      const ytSel = document.getElementById("viralYtSelect");
+      const igSel = document.getElementById("viralIgSelect");
+      const ytChannels = (state && state.channels) || {};
+      const igAccounts = (state && state.meta_accounts) || {};
+
+      const prevYt = ytSel.value;
+      const prevIg = igSel.value;
+
+      ytSel.innerHTML = `<option value="">— None —</option>` + Object.entries(ytChannels).map(
+        ([cid, cfg]) => `<option value="${escapeHtml(cid)}">${escapeHtml(cfg.name || cid)} (${escapeHtml(cid)})</option>`
+      ).join("");
+      igSel.innerHTML = `<option value="">— None —</option>` + Object.entries(igAccounts).map(
+        ([aid, cfg]) => `<option value="${escapeHtml(aid)}">${escapeHtml(cfg.name || aid)} (${escapeHtml(aid)})</option>`
+      ).join("");
+
+      if (prevYt && ytChannels[prevYt]) ytSel.value = prevYt;
+      else if (activePlatform === "youtube" && activeIds.youtube && ytChannels[activeIds.youtube]) ytSel.value = activeIds.youtube;
+
+      if (prevIg && igAccounts[prevIg]) igSel.value = prevIg;
+      else if (activePlatform === "instagram" && activeIds.instagram && igAccounts[activeIds.instagram]) igSel.value = activeIds.instagram;
+
+      updateViralPairBanner();
+    }
+
+    function updateViralPairBanner() {
+      const ytId = document.getElementById("viralYtSelect").value;
+      const igId = document.getElementById("viralIgSelect").value;
+      const pairs = (state && state.viral_pairs) || { yt_to_ig: {}, ig_to_yt: {} };
+      const ytChannels = (state && state.channels) || {};
+      const igAccounts = (state && state.meta_accounts) || {};
+      const pairBox = document.getElementById("viralPairBox");
+      const pairText = document.getElementById("viralPairText");
+      const pairCheck = document.getElementById("viralSyncPairCheckbox");
+
+      let connectedPartner = null;
+      if (ytId && pairs.yt_to_ig && pairs.yt_to_ig[ytId] && pairs.yt_to_ig[ytId].length) {
+        const partnerIg = pairs.yt_to_ig[ytId][0];
+        if (!igId || igId === partnerIg) {
+          connectedPartner = { type: "ig", id: partnerIg, name: (igAccounts[partnerIg] && igAccounts[partnerIg].name) || partnerIg };
+        }
+      } else if (igId && pairs.ig_to_yt && pairs.ig_to_yt[igId] && pairs.ig_to_yt[igId].length) {
+        const partnerYt = pairs.ig_to_yt[igId][0];
+        if (!ytId || ytId === partnerYt) {
+          connectedPartner = { type: "yt", id: partnerYt, name: (ytChannels[partnerYt] && ytChannels[partnerYt].name) || partnerYt };
+        }
+      }
+
+      if (connectedPartner) {
+        pairBox.classList.remove("hidden");
+        pairText.textContent = connectedPartner.type === "ig"
+          ? `Connected Instagram found: also upload to "${connectedPartner.name}" in 1 click`
+          : `Connected YouTube found: also upload to "${connectedPartner.name}" in 1 click`;
+        if (pairCheck.checked) {
+          if (connectedPartner.type === "ig") document.getElementById("viralIgSelect").value = connectedPartner.id;
+          else document.getElementById("viralYtSelect").value = connectedPartner.id;
+        }
+      } else {
+        pairBox.classList.add("hidden");
+      }
+    }
+
+    function renderViralFilesList() {
+      const listEl = document.getElementById("viralFilesList");
+      const badgeEl = document.getElementById("viralClipCountBadge");
+      badgeEl.textContent = `${viralSelectedFiles.length} clip${viralSelectedFiles.length === 1 ? "" : "s"} selected`;
+      if (!viralSelectedFiles.length) {
+        listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">No clips selected yet. Click "+ Pick Viral Clips..." to select one or more videos.</div>`;
+        return;
+      }
+      listEl.innerHTML = viralSelectedFiles.map((fp, idx) => {
+        const fname = fp.split("/").pop() || fp;
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,0.03);">
+            <span title="${escapeHtml(fp)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${escapeHtml(fname)}</span>
+            <button type="button" class="btn sm" data-viral-remove="${idx}" style="padding:2px 7px;">&times;</button>
+          </div>
+        `;
+      }).join("");
+      listEl.querySelectorAll("[data-viral-remove]").forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.getAttribute("data-viral-remove"));
+          viralSelectedFiles.splice(i, 1);
+          renderViralFilesList();
+          refreshViralPreview();
+        };
+      });
+    }
+
+    async function refreshViralPreview() {
+      const previewEl = document.getElementById("viralPreviewList");
+      if (!viralSelectedFiles.length) {
+        previewEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Select clips to preview exact publish dates &amp; times.</div>`;
+        return;
+      }
+      try {
+        const res = await api("/api/viral/preview", "POST", {
+          files: viralSelectedFiles,
+          first_publish_now: document.getElementById("viralFirstNowCheckbox").checked,
+          clips_per_day: Number(document.getElementById("viralClipsPerDay").value || 2),
+          slot_times: document.getElementById("viralSlotTimes").value,
+        });
+        const items = res.items || [];
+        previewEl.innerHTML = items.map((it, idx) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,0.03);">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${escapeHtml(it.filename)}</span>
+            <span style="font-weight:600;color:${it.mode === 'publish_now' ? '#fb923c' : '#60a5fa'};white-space:nowrap;">${escapeHtml(it.display_label)}</span>
+          </div>
+        `).join("");
+      } catch (e) {
+        previewEl.innerHTML = `<div style="font-size:12px;color:#f87171;">Preview error: ${escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    document.getElementById("openViralModalBtn").onclick = () => {
+      populateViralTargetSelects();
+      renderViralFilesList();
+      refreshViralPreview();
+      document.getElementById("viralModal").classList.remove("hidden");
+    };
+
+    document.getElementById("closeViralModalBtn").onclick = () => {
+      document.getElementById("viralModal").classList.add("hidden");
+    };
+    document.getElementById("viralCancelBtn").onclick = () => {
+      document.getElementById("viralModal").classList.add("hidden");
+    };
+
+    document.getElementById("viralPickFilesBtn").onclick = async () => {
+      try {
+        const ytId = document.getElementById("viralYtSelect").value;
+        const igId = document.getElementById("viralIgSelect").value;
+        let initialPath = "";
+        if (ytId && state && state.channels && state.channels[ytId]) {
+          initialPath = state.channels[ytId].video_folder || "";
+        } else if (igId && state && state.meta_accounts && state.meta_accounts[igId]) {
+          initialPath = state.meta_accounts[igId].video_folder || "";
+        }
+        const res = await api("/api/pick-files", "POST", { current_path: initialPath, title: "Select Viral Video Clips" });
+        const picked = res.files || [];
+        for (const f of picked) {
+          if (!viralSelectedFiles.includes(f)) viralSelectedFiles.push(f);
+        }
+        renderViralFilesList();
+        refreshViralPreview();
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    document.getElementById("viralClearFilesBtn").onclick = () => {
+      viralSelectedFiles = [];
+      renderViralFilesList();
+      refreshViralPreview();
+    };
+
+    document.getElementById("viralYtSelect").onchange = () => updateViralPairBanner();
+    document.getElementById("viralIgSelect").onchange = () => updateViralPairBanner();
+    document.getElementById("viralSyncPairCheckbox").onchange = () => updateViralPairBanner();
+    document.getElementById("viralFirstNowCheckbox").onchange = () => refreshViralPreview();
+    document.getElementById("viralClipsPerDay").oninput = () => refreshViralPreview();
+    document.getElementById("viralSlotTimes").oninput = () => refreshViralPreview();
+
+    document.getElementById("viralStartBtn").onclick = async () => {
+      if (!viralSelectedFiles.length) {
+        showToast("Select at least one viral clip first.");
+        return;
+      }
+      const ytId = document.getElementById("viralYtSelect").value;
+      const igId = document.getElementById("viralIgSelect").value;
+      if (!ytId && !igId) {
+        showToast("Select at least one YouTube channel or Instagram account.");
+        return;
+      }
+      try {
+        const res = await api("/api/viral/run", "POST", {
+          files: viralSelectedFiles,
+          youtube_channel_ids: ytId ? [ytId] : [],
+          instagram_account_ids: igId ? [igId] : [],
+          first_publish_now: document.getElementById("viralFirstNowCheckbox").checked,
+          clips_per_day: Number(document.getElementById("viralClipsPerDay").value || 2),
+          slot_times: document.getElementById("viralSlotTimes").value,
+        });
+        showToast(res.message || "Started Viral Upload!");
+        document.getElementById("viralModal").classList.add("hidden");
+        viralSelectedFiles = [];
+        await refresh(false);
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    (async () => {
+      await refresh(true);
+      if (state && state.auto_uploader && state.auto_uploader.enabled !== false) {
+        try {
+          const res = await api("/api/auto-uploader/scan", "POST", { force: false });
+          if (res && res.triggered && res.triggered.length) {
+            showToast(res.message);
+            await refresh(false);
+          }
+        } catch (e) {
+          console.error("Initial auto-upload scan failed:", e);
+        }
+      }
+    })();
     setInterval(() => refresh(false), 3000);
+
+    // ── Live Boxes Preview Dock (Headless Background Chrome Viewer) ──────────
+    (function initLiveBoxesDock() {
+      const style = document.createElement("style");
+      style.textContent = `
+        .live-dock-btn {
+          position: fixed; right: 20px; bottom: 20px; z-index: 950;
+          display: inline-flex; align-items: center; gap: 8px;
+          padding: 10px 15px; border-radius: 999px;
+          border: 1px solid rgba(255,255,255,0.14);
+          background: rgba(19, 22, 31, 0.94); color: #f3f5f8;
+          font-size: 13px; font-weight: 600; cursor: pointer;
+          box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+          backdrop-filter: blur(12px);
+          transition: transform .15s ease, border-color .15s ease;
+        }
+        .live-dock-btn:hover { transform: translateY(-1px); border-color: rgba(96,165,250,0.65); }
+        .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
+        .live-dot.active { background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,0.2); animation: livePulse 1.6s infinite; }
+        .live-dot.warn { background: #f59e0b; box-shadow: 0 0 0 4px rgba(245,158,11,0.25); animation: livePulse 1.2s infinite; }
+        @keyframes livePulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+        .live-count-pill {
+          background: rgba(255,255,255,0.1); padding: 1px 7px; border-radius: 999px; font-size: 11px;
+        }
+        .live-drawer {
+          position: fixed; right: 20px; bottom: 68px; z-index: 949;
+          width: min(940px, calc(100vw - 40px)); max-height: min(70vh, calc(100vh - 96px));
+          display: flex; flex-direction: column;
+          border-radius: 16px; border: 1px solid rgba(255,255,255,0.12);
+          background: rgba(14, 17, 24, 0.96); color: #eef2f7;
+          box-shadow: 0 24px 60px rgba(0,0,0,0.62);
+          backdrop-filter: blur(18px); overflow: hidden;
+        }
+        .live-drawer.hidden { display: none; }
+        .live-drawer-head {
+          display: flex; align-items: center; justify-content: space-between;
+          padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.08);
+          gap: 12px;
+        }
+        .live-drawer-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .live-drawer-sub { font-size: 11px; color: #94a3b8; font-weight: 400; }
+        .live-drawer-body {
+          padding: 14px; overflow-y: auto;
+          display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px;
+        }
+        .live-empty {
+          grid-column: 1 / -1; text-align: center; padding: 30px 16px;
+          color: #94a3b8; font-size: 13px;
+        }
+        .live-card {
+          border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+          background: rgba(24, 28, 38, 0.92); overflow: hidden;
+          display: flex; flex-direction: column;
+        }
+        .live-card.needs_login { border-color: rgba(245,158,11,0.75); }
+        .live-card.running { border-color: rgba(34,197,94,0.5); }
+        .live-card.error { border-color: rgba(239,68,68,0.55); }
+        .live-card-top {
+          display: flex; align-items: center; justify-content: space-between;
+          padding: 8px 10px; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .live-card-name { font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .live-badge {
+          font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+          padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.08); color: #cbd5e1; flex-shrink: 0;
+        }
+        .live-badge.running { background: rgba(34,197,94,0.18); color: #4ade80; }
+        .live-badge.needs_login { background: rgba(245,158,11,0.2); color: #fbbf24; }
+        .live-badge.error { background: rgba(239,68,68,0.2); color: #f87171; }
+        .live-badge.done { background: rgba(59,130,246,0.18); color: #60a5fa; }
+        .live-shot-wrap {
+          position: relative; aspect-ratio: 16 / 10; background: #090b10;
+          display: flex; align-items: center; justify-content: center; cursor: zoom-in; overflow: hidden;
+        }
+        .live-shot-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .live-shot-placeholder { font-size: 11px; color: #64748b; padding: 12px; text-align: center; }
+        .live-card-meta { padding: 8px 10px; font-size: 11.5px; color: #cbd5e1; display: flex; flex-direction: column; gap: 4px; }
+        .live-card-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .live-card-url { font-size: 10px; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, monospace; }
+        .live-card-actions {
+          display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+          border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .live-mini-btn {
+          flex: 1; padding: 5px 8px; border-radius: 7px; font-size: 11px; font-weight: 600;
+          border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05);
+          color: #e2e8f0; cursor: pointer;
+        }
+        .live-mini-btn:hover { background: rgba(255,255,255,0.12); }
+        .live-mini-btn.warn { border-color: rgba(245,158,11,0.5); color: #fcd34d; background: rgba(245,158,11,0.12); }
+        .live-mini-btn.icon { flex: 0 0 auto; padding: 5px 9px; }
+        .live-lightbox {
+          position: fixed; inset: 0; z-index: 1200; background: rgba(5,7,12,0.88);
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px;
+        }
+        .live-lightbox.hidden { display: none; }
+        .live-lightbox img { max-width: 92vw; max-height: 82vh; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18); }
+      `;
+      document.head.appendChild(style);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "liveBoxesToggleBtn";
+      btn.className = "live-dock-btn";
+      btn.innerHTML = `<span class="live-dot" id="liveBoxesDot"></span><span>Live Boxes</span><span class="live-count-pill" id="liveBoxesCount">0</span>`;
+      document.body.appendChild(btn);
+
+      const drawer = document.createElement("div");
+      drawer.id = "liveBoxesDrawer";
+      drawer.className = "live-drawer hidden";
+      drawer.innerHTML = `
+        <div class="live-drawer-head">
+          <div>
+            <div class="live-drawer-title">Live Profile Boxes <span class="live-drawer-sub">Chrome runs hidden in background — click any preview to zoom</span></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="live-mini-btn" id="liveBoxesRefreshBtn">Refresh</button>
+            <button type="button" class="live-mini-btn icon" id="liveBoxesCloseBtn" title="Close">✕</button>
+          </div>
+        </div>
+        <div class="live-drawer-body" id="liveBoxesBody">
+          <div class="live-empty">No profile boxes yet. Start a YouTube, Meta, or Claude run — it will appear here silently without stealing focus.</div>
+        </div>
+      `;
+      document.body.appendChild(drawer);
+
+      const lightbox = document.createElement("div");
+      lightbox.id = "liveBoxesLightbox";
+      lightbox.className = "live-lightbox hidden";
+      lightbox.innerHTML = `
+        <div style="color:#f1f5f9;font-size:13px;font-weight:600;" id="liveLightboxTitle"></div>
+        <img id="liveLightboxImg" alt="Live preview zoom" />
+        <button type="button" class="live-mini-btn" id="liveLightboxClose" style="flex:0 0 auto;padding:7px 18px;">Close Preview</button>
+      `;
+      document.body.appendChild(lightbox);
+
+      let drawerOpen = false;
+      let pollTimer = null;
+
+      function botLabel(bot) {
+        if (bot === "yt") return "YouTube";
+        if (bot === "meta") return "Meta";
+        if (bot === "gemini") return "Claude";
+        return bot || "Bot";
+      }
+
+      async function fetchLiveBoxes() {
+        try {
+          const res = await fetch("/api/live_previews", { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          const items = Array.isArray(data.items) ? data.items : [];
+          const activeCount = items.filter((x) => x.status === "running").length;
+          const warnCount = items.filter((x) => x.status === "needs_login").length;
+
+          const dot = document.getElementById("liveBoxesDot");
+          const countEl = document.getElementById("liveBoxesCount");
+          if (countEl) countEl.textContent = String(activeCount || items.length);
+          if (dot) {
+            dot.classList.remove("active", "warn");
+            if (warnCount > 0) dot.classList.add("warn");
+            else if (activeCount > 0) dot.classList.add("active");
+          }
+
+          if (!drawerOpen) return;
+          const body = document.getElementById("liveBoxesBody");
+          if (!body) return;
+          if (!items.length) {
+            body.innerHTML = `<div class="live-empty">No profile boxes yet. Start a YouTube, Meta, or Claude run — it will appear here silently without stealing focus.</div>`;
+            return;
+          }
+
+          body.innerHTML = "";
+          items.forEach((item) => {
+            const card = document.createElement("div");
+            card.className = `live-card ${item.status || "idle"}`;
+            const imgSrc = item.has_image ? `/api/live_preview_image/${encodeURIComponent(item.key)}?t=${item.image_mtime || item.frame_seq || Date.now()}` : "";
+            const isBox = item.headless !== false;
+
+            card.innerHTML = `
+              <div class="live-card-top">
+                <div class="live-card-name" title="${escapeHtml(item.label || item.profile_id)}">${escapeHtml(botLabel(item.bot))} · ${escapeHtml(item.label || item.profile_id)}</div>
+                <span class="live-badge ${escapeHtml(item.status || "idle")}">${escapeHtml((item.status || "idle").replace("_", " "))}</span>
+              </div>
+              <div class="live-shot-wrap">
+                ${imgSrc ? `<img src="${imgSrc}" alt="${escapeHtml(item.label || item.profile_id)}" />` : `<div class="live-shot-placeholder">${escapeHtml(item.status === "running" ? "Waiting for first snapshot…" : (item.message || "No preview image"))}</div>`}
+              </div>
+              <div class="live-card-meta">
+                <div class="live-card-msg" title="${escapeHtml(item.message || "")}">${escapeHtml(item.message || "")}</div>
+                <div class="live-card-url" title="${escapeHtml(item.url || "")}">${escapeHtml(item.url || (isBox ? "Running hidden (box mode)" : "Visible window"))}</div>
+              </div>
+              <div class="live-card-actions">
+                <button type="button" class="live-mini-btn ${item.status === "needs_login" ? "warn" : ""}" data-act="show">Show Window</button>
+                <button type="button" class="live-mini-btn" data-act="toggle">${isBox ? "Box: ON" : "Box: OFF"}</button>
+                <button type="button" class="live-mini-btn icon" data-act="clear" title="Remove card">✕</button>
+              </div>
+            `;
+
+            const shotWrap = card.querySelector(".live-shot-wrap");
+            if (shotWrap && imgSrc) {
+              shotWrap.onclick = () => {
+                document.getElementById("liveLightboxTitle").textContent = `${botLabel(item.bot)} · ${item.label || item.profile_id} (${item.status || ""})`;
+                document.getElementById("liveLightboxImg").src = imgSrc;
+                lightbox.classList.remove("hidden");
+              };
+            }
+
+            card.querySelector('[data-act="show"]').onclick = async () => {
+              try {
+                const r = await api("/api/live_preview/show_window", "POST", { bot: item.bot, profile_id: item.profile_id });
+                showToast(r.message || "Opened Chrome window.");
+                if (r.busy && imgSrc) {
+                  document.getElementById("liveLightboxTitle").textContent = `${botLabel(item.bot)} · ${item.label || item.profile_id} (Live Box — Running)`;
+                  document.getElementById("liveLightboxImg").src = imgSrc;
+                  lightbox.classList.remove("hidden");
+                }
+              } catch (e) { showToast(e.message || "Could not open window"); }
+            };
+            const toggleBtn = card.querySelector('[data-act="toggle"]');
+            toggleBtn.title = item.status === "running" ? "Saves preference — takes effect on next run" : "Toggle hidden Box Mode for this profile";
+            toggleBtn.onclick = async () => {
+              try {
+                const nextHeadless = !isBox;
+                const r = await api("/api/live_preview/toggle_box", "POST", { bot: item.bot, profile_id: item.profile_id, headless: nextHeadless });
+                toggleBtn.textContent = nextHeadless ? "Box: ON" : "Box: OFF";
+                showToast(r.message || "Updated mode.");
+                await fetchLiveBoxes();
+              } catch (e) { showToast(e.message || "Could not update mode"); }
+            };
+            card.querySelector('[data-act="clear"]').onclick = async () => {
+              try {
+                await api("/api/live_preview/clear", "POST", { bot: item.bot, profile_id: item.profile_id });
+                await fetchLiveBoxes();
+              } catch (e) { showToast(e.message || "Could not clear card"); }
+            };
+            body.appendChild(card);
+          });
+        } catch (err) {
+          console.error("Live boxes poll failed:", err);
+        }
+      }
+
+      function schedulePoll() {
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(fetchLiveBoxes, drawerOpen ? 2000 : 5000);
+      }
+
+      btn.onclick = () => {
+        drawerOpen = !drawerOpen;
+        drawer.classList.toggle("hidden", !drawerOpen);
+        schedulePoll();
+        if (drawerOpen) fetchLiveBoxes();
+      };
+      document.getElementById("liveBoxesCloseBtn").onclick = () => {
+        drawerOpen = false;
+        drawer.classList.add("hidden");
+        schedulePoll();
+      };
+      document.getElementById("liveBoxesRefreshBtn").onclick = fetchLiveBoxes;
+      document.getElementById("liveLightboxClose").onclick = () => lightbox.classList.add("hidden");
+      lightbox.onclick = (e) => { if (e.target === lightbox) lightbox.classList.add("hidden"); };
+
+      fetchLiveBoxes();
+      schedulePoll();
+    })();
   </script>
 </body>
 </html>

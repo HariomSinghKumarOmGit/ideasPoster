@@ -8,6 +8,7 @@ and deletes uploaded files locally after YouTube Studio confirms save/publish.
 """
 
 import argparse
+import fcntl
 import json
 import logging
 import plistlib
@@ -16,11 +17,19 @@ import shutil
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
-from shared_ledger import is_uploaded_by, record_shared_upload
+from live_preview import PreviewSession, build_chrome_args, build_context_kwargs, notify_macos, resolve_headless
+from schedule_sync import auto_adjust_schedule_from_last_upload, normalize_slot_cursor
+from shared_ledger import (
+    is_uploaded_by,
+    reconcile_shared_folder,
+    record_shared_upload,
+    record_viral_shared_upload,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "channels.json"
@@ -67,6 +76,18 @@ def setup_logging() -> logging.Logger:
     return logger
 
 
+@contextmanager
+def _config_lock() -> Iterator[None]:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    lock_path = LOG_DIR / ".channels.lock"
+    with lock_path.open("a+", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
 def load_config() -> dict[str, Any]:
     """Load channels.json."""
     if not CONFIG_PATH.exists():
@@ -76,9 +97,23 @@ def load_config() -> dict[str, Any]:
 
 
 def save_config(config: dict[str, Any]) -> None:
-    """Persist channels.json."""
-    with CONFIG_PATH.open("w", encoding="utf-8") as f:
-        json.dump(config, f, indent=2)
+    """Persist channels.json safely with file locking and atomic replace."""
+    with _config_lock():
+        tmp_path = CONFIG_PATH.with_suffix(".tmp")
+        with tmp_path.open("w", encoding="utf-8") as f:
+            json.dump(config, f, indent=2)
+        tmp_path.replace(CONFIG_PATH)
+
+
+def save_channel_config(channel_id: str, channel_cfg: dict[str, Any]) -> None:
+    """Persist a single channel's config without clobbering concurrent channel updates."""
+    with _config_lock():
+        latest = load_config()
+        latest.setdefault("channels", {})[channel_id] = channel_cfg
+        tmp_path = CONFIG_PATH.with_suffix(".tmp")
+        with tmp_path.open("w", encoding="utf-8") as f:
+            json.dump(latest, f, indent=2)
+        tmp_path.replace(CONFIG_PATH)
 
 
 def compute_publish_datetime(channel_cfg: dict[str, Any], slot_index: int) -> datetime | None:
@@ -107,17 +142,28 @@ def clean_title_from_filename(filename: str) -> str:
 
 
 def get_pending_videos(
-    channel_cfg: dict[str, Any], extensions: set[str], channel_id: str | None = None
+    channel_cfg: dict[str, Any],
+    extensions: set[str],
+    channel_id: str | None = None,
+    min_age_seconds: float = 0.0,
 ) -> list[Path]:
     """Return sorted list of video files in the channel's folder."""
     folder = Path(channel_cfg["video_folder"]).expanduser()
     folder.mkdir(parents=True, exist_ok=True)
 
-    videos = [
-        p
-        for p in folder.iterdir()
-        if p.is_file() and p.suffix.lower() in extensions and not p.name.startswith(".")
-    ]
+    now = time.time()
+    videos: list[Path] = []
+    for p in folder.iterdir():
+        if not (p.is_file() and p.suffix.lower() in extensions and not p.name.startswith(".")):
+            continue
+        if min_age_seconds > 0:
+            try:
+                st = p.stat()
+                if st.st_size <= 0 or (now - st.st_mtime) < min_age_seconds:
+                    continue
+            except OSError:
+                continue
+        videos.append(p)
 
     if channel_id and str(channel_cfg.get("after_upload", "")).lower() == "shared_delete":
         profile_key = f"youtube:{channel_id}"
@@ -257,8 +303,9 @@ def launch_profile_context(playwright, profile_dir: Path, browser_channel: str, 
         user_data_dir=str(profile_dir),
         channel=browser_channel,
         headless=headless,
-        args=["--disable-blink-features=AutomationControlled"],
+        args=build_chrome_args(headless),
         viewport={"width": 1280, "height": 860},
+        **build_context_kwargs(headless),
     )
 
 
@@ -283,7 +330,14 @@ def login_channel(channel_id: str, config: dict[str, Any], logger: logging.Logge
 
 
 def _dismiss_blocking_dialogs(page, force_remove_surveys: bool = False) -> None:
-    """Dismiss non-upload Studio promo/welcome overlays and Google survey popups if present."""
+    """Dismiss non-upload Studio promo/welcome overlays, browser warning interstitials, and Google survey popups."""
+    try:
+        skip_btn = page.get_by_text(re.compile(r"skip to youtube studio", re.I)).first
+        if skip_btn.count() > 0 and skip_btn.is_visible():
+            skip_btn.click(timeout=3000)
+            page.wait_for_timeout(1500)
+    except Exception:
+        pass
     for sel in (
         "ytcp-warm-welcome-dialog #dismiss-button",
         "ytcp-feature-discovery-dialog #dismiss-button",
@@ -326,6 +380,7 @@ def _safe_click(page, locator, timeout: int = 20000) -> None:
     try:
         locator.click(timeout=timeout)
     except Exception:
+        _raise_if_daily_limit(page)
         _dismiss_blocking_dialogs(page, force_remove_surveys=True)
         locator.click(timeout=timeout)
 
@@ -357,11 +412,12 @@ def _detect_daily_limit_error(page) -> str | None:
         "ytcp-uploads-dialog #error-message, "
         "ytcp-uploads-dialog .error-area, "
         "ytcp-uploads-dialog [role='alert'], "
+        "ytcp-uploads-dialog tp-yt-paper-toast, "
         "tp-yt-paper-dialog .error-short, "
         "tp-yt-paper-dialog #error-message"
     )
     matches = page.locator(error_selector)
-    for idx in range(matches.count()):
+    for idx in range(min(matches.count(), 20)):
         el = matches.nth(idx)
         try:
             if not el.is_visible():
@@ -375,6 +431,26 @@ def _detect_daily_limit_error(page) -> str | None:
     return None
 
 
+def _raise_if_daily_limit(page) -> None:
+    """Raise DailyUploadLimitError immediately if Studio shows a daily upload limit banner."""
+    limit_msg = _detect_daily_limit_error(page)
+    if limit_msg:
+        raise DailyUploadLimitError(limit_msg)
+
+
+def _goto_studio_home(page, studio_home_url: str = "https://studio.youtube.com") -> str:
+    """Navigate to YouTube Studio and wait for any /channel/ redirect to settle."""
+    page.goto(studio_home_url, wait_until="domcontentloaded", timeout=60000)
+    deadline = time.time() + 15
+    while time.time() < deadline:
+        if any(host in page.url for host in ("accounts.google.com", "accounts.youtube.com")):
+            return page.url
+        if "/channel/" in page.url and "/video/" not in page.url:
+            return page.url
+        time.sleep(0.25)
+    return page.url
+
+
 def _open_upload_dialog(page, channel_id: str) -> None:
     """Wait for YouTube Studio to load and open the video upload dialog."""
     entry_locator = page.locator(
@@ -385,6 +461,7 @@ def _open_upload_dialog(page, channel_id: str) -> None:
     ).first
 
     deadline = time.time() + 45
+    last_dismiss = 0.0
     while time.time() < deadline:
         if any(host in page.url for host in ("accounts.google.com", "accounts.youtube.com")):
             raise RuntimeError(
@@ -393,12 +470,15 @@ def _open_upload_dialog(page, channel_id: str) -> None:
             )
         if entry_locator.count() > 0 and entry_locator.is_visible():
             break
+        if time.time() - last_dismiss > 1.5:
+            _dismiss_blocking_dialogs(page)
+            last_dismiss = time.time()
         time.sleep(0.5)
     else:
         entry_locator.wait_for(state="visible", timeout=5000)
 
     _dismiss_blocking_dialogs(page)
-    time.sleep(3.0)
+    time.sleep(0.5)
 
     create_btn = page.locator(
         "ytcp-button.ytcpAppHeaderCreateIcon, "
@@ -410,17 +490,16 @@ def _open_upload_dialog(page, channel_id: str) -> None:
 
     if create_btn.count() > 0 and create_btn.is_visible():
         _safe_click(page, create_btn)
-        time.sleep(1.5)
         upload_menu_item = page.locator(
             'tp-yt-paper-item[test-id="upload"], tp-yt-paper-item#text-item-0'
         ).first
         upload_menu_item.wait_for(state="visible", timeout=15000)
         upload_menu_item.click()
-        time.sleep(2.0)
+        time.sleep(0.5)
     else:
         upload_icon.wait_for(state="visible", timeout=15000)
         upload_icon.click()
-        time.sleep(2.0)
+        time.sleep(0.5)
 
 
 def _wait_until_enabled(locator, timeout_sec: float = 10.0) -> None:
@@ -468,7 +547,7 @@ def _confirm_and_close_upload(page, channel_id: str, video_name: str, logger: lo
         "ytcp-video-share-dialog tp-yt-paper-dialog#dialog"
     )
 
-    time.sleep(3.0)
+    time.sleep(1.0)
     deadline = time.time() + 90
     confirmed_saved = False
 
@@ -476,28 +555,25 @@ def _confirm_and_close_upload(page, channel_id: str, video_name: str, logger: lo
         precheck_btn = _first_visible(page, precheck_btn_selector)
         if precheck_btn is not None:
             logger.info("[%s] Confirming content check prompt...", channel_id)
-            time.sleep(2.0)
+            time.sleep(0.5)
             precheck_btn.click()
-            time.sleep(4.0)
+            time.sleep(1.5)
             continue
 
         close_btn = _first_visible(page, close_selector)
         if close_btn is not None:
-            time.sleep(2.0)
+            time.sleep(0.5)
             close_btn.click()
             confirmed_saved = True
-            time.sleep(3.0)
+            time.sleep(1.0)
             break
 
         if not _is_dialog_open(page, open_dialog_selector):
             confirmed_saved = True
             break
 
-        limit_msg = _detect_daily_limit_error(page)
-        if limit_msg:
-            raise DailyUploadLimitError(limit_msg)
-
-        time.sleep(1.0)
+        _raise_if_daily_limit(page)
+        time.sleep(0.5)
 
     # Wait for the upload dialog to disappear completely before continuing
     close_wait_deadline = time.time() + 20
@@ -507,20 +583,20 @@ def _confirm_and_close_upload(page, channel_id: str, video_name: str, logger: lo
         # Handle any follow-up close button if one appeared after pre-check confirm
         close_btn = _first_visible(page, close_selector)
         if close_btn is not None:
-            time.sleep(1.5)
+            time.sleep(0.5)
             close_btn.click()
             confirmed_saved = True
-            time.sleep(2.5)
+            time.sleep(1.0)
             continue
-        time.sleep(0.5)
+        time.sleep(0.4)
 
     if not confirmed_saved or _is_dialog_open(page, "ytcp-uploads-dialog tp-yt-paper-dialog#dialog"):
         raise RuntimeError(
             f"Upload dialog did not finish saving/closing for '{video_name}'; keeping local file."
         )
 
-    # Give YouTube Studio ample settle time before starting the next upload
-    time.sleep(8.0)
+    # Brief settle time before starting the next upload
+    time.sleep(2.0)
 
 
 def _infer_date_format(sample: str) -> str | None:
@@ -558,10 +634,11 @@ def _set_schedule_datetime(
             page.locator("#second-container").first.click()
         time.sleep(1.5)
 
+    _raise_if_daily_limit(page)
     date_trigger.wait_for(state="visible", timeout=15000)
     date_trigger.scroll_into_view_if_needed()
     trigger_sample = (date_trigger.inner_text() or "").strip()
-    date_trigger.click()
+    _safe_click(page, date_trigger)
 
     date_input = page.locator("ytcp-date-picker input").first
     date_input.wait_for(state="visible", timeout=10000)
@@ -631,12 +708,12 @@ def _set_schedule_datetime(
         time_fmt = "%-I:%M %p"
 
     time_str = publish_dt.strftime(time_fmt)
-    time_input.click()
+    _safe_click(page, time_input)
     page.keyboard.press("Meta+A")
     page.keyboard.press("Backspace")
     time_input.fill(time_str)
     page.keyboard.press("Enter")
-    time.sleep(1.5)
+    time.sleep(0.5)
     logger.info("[%s] Scheduled publish for %s at %s", channel_id, chosen_date_str, time_str)
 
 
@@ -649,13 +726,20 @@ def upload_single_video(
     logger: logging.Logger,
     publish_dt: datetime | None = None,
     channel_cfg: dict[str, Any] | None = None,
-) -> None:
-    """Drive YouTube Studio UI to upload and save one video."""
-    # Avoid reloading Studio between videos if already on studio.youtube.com with no open dialog
-    if "studio.youtube.com" not in page.url or _is_dialog_open(
-        page, "ytcp-uploads-dialog tp-yt-paper-dialog#dialog"
+    studio_home_url: str = "https://studio.youtube.com",
+    preview: Any = None,
+) -> str:
+    """Drive YouTube Studio UI to upload and save one video. Returns settled Studio channel URL."""
+    # Avoid reloading Studio between videos if already on channel dashboard with no open dialog
+    if (
+        "studio.youtube.com" not in page.url
+        or "/channel/" not in page.url
+        or "/video/" in page.url
+        or _is_dialog_open(page, "ytcp-uploads-dialog tp-yt-paper-dialog#dialog")
     ):
-        page.goto("https://studio.youtube.com", wait_until="domcontentloaded", timeout=60000)
+        studio_home_url = _goto_studio_home(page, studio_home_url)
+    elif "/channel/" in page.url and "/video/" not in page.url:
+        studio_home_url = page.url
 
     _open_upload_dialog(page, channel_id)
 
@@ -673,22 +757,37 @@ def upload_single_video(
     ).first
     details_deadline = time.time() + 90
     while time.time() < details_deadline:
+        _raise_if_daily_limit(page)
         if title_box.count() > 0 and title_box.is_visible():
             break
-        limit_msg = _detect_daily_limit_error(page)
-        if limit_msg:
-            raise DailyUploadLimitError(limit_msg)
-        time.sleep(0.5)
+        if preview is not None:
+            preview.capture(page)
+        time.sleep(0.4)
     else:
         title_box.wait_for(state="visible", timeout=5000)
-    time.sleep(4.0)
+    if preview is not None:
+        preview.capture(page, force=True)
+
+    # Wait briefly for upload dialog scrim/overlay to settle, checking for daily limit banner
+    scrim = page.locator("ytcp-uploads-dialog .dialog-scrim").first
+    scrim_deadline = time.time() + 10
+    while time.time() < scrim_deadline:
+        _raise_if_daily_limit(page)
+        try:
+            if scrim.count() == 0 or not scrim.is_visible():
+                break
+        except Exception:
+            break
+        time.sleep(0.4)
+    _raise_if_daily_limit(page)
+    time.sleep(0.5)
 
     safe_title = re.sub(r"[<>]", "", meta["title"]).replace("\n", " ").strip()[:100] or "Untitled Video"
-    title_box.click()
+    _safe_click(page, title_box)
     page.keyboard.press("Meta+A")
     page.keyboard.press("Backspace")
     title_box.fill(safe_title)
-    time.sleep(1.0)
+    time.sleep(0.4)
 
     if meta["description"]:
         desc_box = page.locator(
@@ -696,11 +795,11 @@ def upload_single_video(
         ).first
         desc_box.wait_for(state="visible", timeout=15000)
         desc_box.scroll_into_view_if_needed()
-        desc_box.click()
+        _safe_click(page, desc_box)
         page.keyboard.press("Meta+A")
         page.keyboard.press("Backspace")
         desc_box.fill(meta["description"])
-        time.sleep(1.0)
+        time.sleep(0.4)
 
     if thumbnail:
         thumb_input = page.locator(
@@ -709,15 +808,17 @@ def upload_single_video(
         if thumb_input.count() > 0 and thumb_input.is_enabled():
             thumb_input.set_input_files(str(thumbnail))
             logger.info("[%s] Attached thumbnail: %s", channel_id, thumbnail.name)
-            time.sleep(1.5)
+            time.sleep(0.5)
 
     # Made for kids selection
     kids_name = "VIDEO_MADE_FOR_KIDS_MFK" if meta["made_for_kids"] else "VIDEO_MADE_FOR_KIDS_NOT_MFK"
     kids_radio = page.locator(f'tp-yt-paper-radio-button[name="{kids_name}"]').first
     kids_radio.wait_for(state="visible", timeout=15000)
     kids_radio.scroll_into_view_if_needed()
-    kids_radio.click()
-    time.sleep(1.5)
+    _safe_click(page, kids_radio)
+    time.sleep(0.4)
+    if preview is not None:
+        preview.capture(page, force=True)
 
     # Step through Next -> Video elements -> Checks -> Visibility
     done_btn = page.locator("#done-button").first
@@ -725,10 +826,12 @@ def upload_single_video(
     for _ in range(4):
         if done_btn.count() > 0 and done_btn.is_visible():
             break
+        _raise_if_daily_limit(page)
         next_btn.wait_for(state="visible", timeout=20000)
         _wait_until_enabled(next_btn, timeout_sec=10.0)
+        _raise_if_daily_limit(page)
         _safe_click(page, next_btn)
-        time.sleep(2.0)
+        time.sleep(0.8)
     done_btn.wait_for(state="visible", timeout=20000)
 
     # Set visibility (or Schedule)
@@ -741,11 +844,11 @@ def upload_single_video(
             expand_first = page.locator("#first-container-expand-button").first
             if expand_first.count() > 0 and expand_first.is_visible():
                 expand_first.click()
-                time.sleep(1.0)
+                time.sleep(0.5)
         vis_radio.wait_for(state="visible", timeout=20000)
         vis_radio.scroll_into_view_if_needed()
-        vis_radio.click()
-        time.sleep(1.5)
+        _safe_click(page, vis_radio)
+        time.sleep(0.5)
 
     # Wait until upload completes before clicking Save/Publish/Schedule
     deadline = time.time() + 1800
@@ -759,21 +862,21 @@ def upload_single_video(
         still_uploading = ("uploading" in progress_text) or ("% uploaded" in progress_text)
         if disabled is None and aria_disabled != "true" and not still_uploading:
             break
-        limit_msg = _detect_daily_limit_error(page)
-        if limit_msg:
-            raise DailyUploadLimitError(limit_msg)
-        time.sleep(3)
+        _raise_if_daily_limit(page)
+        time.sleep(2)
 
     if done_btn.get_attribute("disabled") is not None or done_btn.get_attribute("aria-disabled") == "true":
+        _raise_if_daily_limit(page)
         raise RuntimeError(
             f"YouTube Studio did not enable the Save/Schedule button for '{video_path.name}' "
             "(check date/time or upload status)."
         )
 
-    time.sleep(1.5)
+    time.sleep(0.5)
     _safe_click(page, done_btn)
     _confirm_and_close_upload(page, channel_id, video_path.name, logger)
     logger.info("[%s] Saved '%s' (%s)", channel_id, safe_title, meta["visibility"])
+    return studio_home_url
 
 
 def _latest_scheduled_date_from_log(channel_id: str):
@@ -827,10 +930,17 @@ def advance_publish_start_date_after_daily_limit(
             return None
         last_date = datetime.strptime(start_str, "%Y-%m-%d").date()
 
-    new_start_date = (last_date + timedelta(days=1)).strftime("%Y-%m-%d")
+    next_day = max(last_date + timedelta(days=1), datetime.now().date())
+    new_start_date = next_day.strftime("%Y-%m-%d")
     channel_cfg["publish_start_date"] = new_start_date
     channel_cfg["schedule_slot_index"] = 0
-    save_config(config)
+    auto_adjust_schedule_from_last_upload(
+        channel_cfg,
+        LOG_DIR / f"{channel_id}_uploaded.json",
+        min_lead_minutes=15,
+        last_scheduled_dt=last_scheduled_dt,
+    )
+    save_channel_config(channel_id, channel_cfg)
     logger.warning(
         "[%s] %s Updated publish_start_date to %s (last scheduled %s + 1 day) and reset schedule_slot_index to 0.",
         channel_id,
@@ -848,7 +958,12 @@ def run_channel(channel_id: str, config: dict[str, Any], logger: logging.Logger,
     batch_size = int(config.get("batch_size", 15))
     quantity = int(channel_cfg.get("quantity_per_run", 70))
 
-    pending = get_pending_videos(channel_cfg, extensions, channel_id=channel_id)
+    if not dry_run and str(channel_cfg.get("after_upload", "")).lower() == "shared_delete":
+        rec = reconcile_shared_folder(channel_cfg["video_folder"])
+        if rec["deleted_files"]:
+            logger.info("[%s] Reconciled shared folder: deleted %d ineligible/completed file(s).", channel_id, rec["deleted_files"])
+
+    pending = get_pending_videos(channel_cfg, extensions, channel_id=channel_id, min_age_seconds=8.0)
     if not pending:
         logger.info("[%s] No pending videos in %s", channel_id, channel_cfg["video_folder"])
         return
@@ -864,6 +979,21 @@ def run_channel(channel_id: str, config: dict[str, Any], logger: logging.Logger,
         batch_size,
         " [DRY RUN]" if dry_run else "",
     )
+
+    slot_adj = auto_adjust_schedule_from_last_upload(
+        channel_cfg,
+        LOG_DIR / f"{channel_id}_uploaded.json",
+        min_lead_minutes=15,
+    )
+    if slot_adj:
+        save_channel_config(channel_id, channel_cfg)
+        logger.info(
+            "[%s] Auto-adjusted schedule from last upload to %s (slot #%d -> %s).",
+            channel_id,
+            slot_adj["publish_start_date"],
+            slot_adj["schedule_slot_index"],
+            slot_adj["next_publish_dt"].strftime("%Y-%m-%d %H:%M"),
+        )
 
     slot_index = int(channel_cfg.get("schedule_slot_index", 0))
 
@@ -893,11 +1023,20 @@ def run_channel(channel_id: str, config: dict[str, Any], logger: logging.Logger,
 
     profile_dir = Path(channel_cfg["profile_dir"]).expanduser()
     browser_channel = config.get("browser_channel", "chrome")
-    headless = bool(config.get("headless", False))
+    headless = resolve_headless(config, channel_cfg, default=True)
+    preview = PreviewSession(
+        bot="yt",
+        profile_id=channel_id,
+        label=str(channel_cfg.get("name", channel_id)),
+        headless=headless,
+    )
 
     with sync_playwright() as p:
         context = launch_profile_context(p, profile_dir, browser_channel, headless=headless)
         page = context.pages[0] if context.pages else context.new_page()
+        preview.attach_page(page)
+        preview.capture(page, status="running", message="YouTube Studio browser ready.", force=True)
+        studio_home_url = "https://studio.youtube.com"
         last_scheduled_dt: datetime | None = None
         uploaded_count = 0
         hit_youtube_daily_limit = False
@@ -907,10 +1046,19 @@ def run_channel(channel_id: str, config: dict[str, Any], logger: logging.Logger,
                 batch_num = (idx // batch_size) + 1
                 logger.info("[%s] Starting batch %d/%d (%d videos)...", channel_id, batch_num, total_batches, len(batch))
                 for vp in batch:
+                    if uploaded_count > 0 and uploaded_count % 5 == 0:
+                        try:
+                            new_page = context.new_page()
+                            page.close()
+                            page = new_page
+                            preview.attach_page(page)
+                        except Exception:
+                            pass
                     meta, thumb = resolve_metadata(vp, channel_cfg)
                     pub_dt = compute_publish_datetime(channel_cfg, slot_index)
+                    preview.update(status="running", message=f"Uploading ({uploaded_count + 1}/{len(target_videos)}): {vp.name}")
                     try:
-                        upload_single_video(
+                        studio_home_url = upload_single_video(
                             page,
                             channel_id,
                             vp,
@@ -919,14 +1067,19 @@ def run_channel(channel_id: str, config: dict[str, Any], logger: logging.Logger,
                             logger,
                             publish_dt=pub_dt,
                             channel_cfg=channel_cfg,
+                            studio_home_url=studio_home_url,
+                            preview=preview,
                         )
                         uploaded_count += 1
+                        preview.capture(page, status="running", message=f"Uploaded ({uploaded_count}/{len(target_videos)}): {vp.name}", force=True)
                         if pub_dt:
                             last_scheduled_dt = pub_dt
                             meta["visibility"] = f"schedule ({pub_dt.strftime('%Y-%m-%d %H:%M')})"
                             slot_index += 1
                             channel_cfg["schedule_slot_index"] = slot_index
-                            save_config(config)
+                            if normalize_slot_cursor(channel_cfg, slot_index):
+                                slot_index = int(channel_cfg["schedule_slot_index"])
+                            save_channel_config(channel_id, channel_cfg)
                         record_upload(channel_id, vp, meta)
                         cleanup_local_files(vp, thumb, channel_cfg, logger, channel_id=channel_id)
                     except DailyUploadLimitError as exc:
@@ -946,9 +1099,38 @@ def run_channel(channel_id: str, config: dict[str, Any], logger: logging.Logger,
                             page.screenshot(path=str(shot))
                         except Exception:
                             shot = None
+                        slot_adj = auto_adjust_schedule_from_last_upload(
+                            channel_cfg,
+                            LOG_DIR / f"{channel_id}_uploaded.json",
+                            min_lead_minutes=15,
+                            last_scheduled_dt=last_scheduled_dt,
+                        )
+                        if slot_adj:
+                            save_channel_config(channel_id, channel_cfg)
+                            logger.info(
+                                "[%s] Auto-adjusted schedule after publish error to %s (slot #%d -> %s).",
+                                channel_id,
+                                slot_adj["publish_start_date"],
+                                slot_adj["schedule_slot_index"],
+                                slot_adj["next_publish_dt"].strftime("%Y-%m-%d %H:%M"),
+                            )
                         logger.error("[%s] Failed on %s: %s (screenshot: %s)", channel_id, vp.name, exc, shot)
+                        is_auth = any(k in str(exc).lower() for k in ("sign in", "login", "verify", "captcha", "accounts.google"))
+                        preview.finish(
+                            status="needs_login" if is_auth else "error",
+                            message=f"{'Login needed' if is_auth else 'Error'}: {str(exc)[:180]}",
+                            page=page,
+                        )
+                        notify_macos(
+                            f"YouTube: {channel_cfg.get('name', channel_id)}",
+                            f"Login/verification needed on {vp.name}" if is_auth else f"Upload failed on {vp.name}: {str(exc)[:120]}",
+                        )
                         raise
                 if hit_youtube_daily_limit:
+                    notify_macos(
+                        f"YouTube: {channel_cfg.get('name', channel_id)}",
+                        f"Daily upload limit reached after {uploaded_count} video(s).",
+                    )
                     break
             else:
                 if uploaded_count >= quantity and len(pending) > quantity:
@@ -960,6 +1142,12 @@ def run_channel(channel_id: str, config: dict[str, Any], logger: logging.Logger,
                         logger,
                         reason=f"Daily quantity limit ({quantity}) reached.",
                     )
+            preview.finish(status="done", message=f"Finished — {uploaded_count} video(s) uploaded.", page=page)
+            if uploaded_count > 0:
+                notify_macos(
+                    f"YouTube: {channel_cfg.get('name', channel_id)}",
+                    f"Done! {uploaded_count} video(s) uploaded.",
+                )
         finally:
             context.close()
 
@@ -1025,6 +1213,167 @@ def print_status(config: dict[str, Any]) -> None:
         )
 
 
+def _cleanup_viral_file(
+    video_path: Path,
+    thumbnail: Path | None,
+    channel_cfg: dict[str, Any],
+    logger: logging.Logger,
+    channel_id: str,
+    manifest_id: str,
+    shared_targets: list[str],
+) -> None:
+    """Apply channel after_upload cleanup for a viral upload without relying on channel video_folder."""
+    action = str(channel_cfg.get("after_upload", "delete")).lower()
+    if action == "keep":
+        return
+    if action == "shared_delete" and len(shared_targets) > 1:
+        ready, _, missing = record_viral_shared_upload(
+            manifest_id, video_path, f"youtube:{channel_id}", shared_targets
+        )
+        if not ready:
+            logger.info(
+                "[%s] Viral clip '%s' kept on disk — waiting for: %s",
+                channel_id,
+                video_path.name,
+                ", ".join(missing),
+            )
+            return
+        files = [video_path]
+        sidecar = video_path.with_suffix(".json")
+        if sidecar.exists():
+            files.append(sidecar)
+        if thumbnail and thumbnail.exists():
+            files.append(thumbnail)
+        for f in files:
+            f.unlink(missing_ok=True)
+            logger.info("[%s] Deleted shared viral file (all platforms uploaded): %s", channel_id, f.name)
+        return
+    cfg_copy = dict(channel_cfg)
+    if action == "shared_delete":
+        cfg_copy["after_upload"] = "delete"
+    cleanup_local_files(video_path, thumbnail, cfg_copy, logger, channel_id=channel_id)
+
+
+def run_viral_manifest(
+    channel_id: str,
+    config: dict[str, Any],
+    manifest_path: Path,
+    logger: logging.Logger,
+    dry_run: bool = False,
+) -> None:
+    """Upload a viral manifest batch without modifying publish_start_date or schedule_slot_index."""
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"Viral manifest not found: {manifest_path}")
+    with manifest_path.open("r", encoding="utf-8") as f:
+        manifest = json.load(f)
+
+    channel_cfg = config["channels"][channel_id]
+    manifest_id = str(manifest.get("manifest_id") or manifest_path.stem)
+    shared_targets = [str(t) for t in manifest.get("targets", []) if str(t).strip()]
+    items = [item for item in manifest.get("items", []) if Path(str(item.get("path", ""))).exists()]
+    if not items:
+        logger.info("[%s] Viral manifest has no existing video files: %s", channel_id, manifest_path)
+        return
+
+    logger.info(
+        "[%s] Starting VIRAL upload for %d clip(s) (2027 schedule untouched)%s.",
+        channel_id,
+        len(items),
+        " [DRY RUN]" if dry_run else "",
+    )
+
+    if dry_run:
+        for idx, item in enumerate(items, start=1):
+            vp = Path(str(item["path"]))
+            meta, thumb = resolve_metadata(vp, channel_cfg)
+            mode = str(item.get("mode", "publish_now")).lower()
+            pub_str = str(item.get("publish_at") or "").strip()
+            if mode == "schedule" and pub_str:
+                meta["visibility"] = "schedule"
+                sched_info = f" -> Schedule: {pub_str}"
+            else:
+                meta["visibility"] = "public"
+                sched_info = " -> Publish Now (public)"
+            logger.info("  %d. %s | Title: '%s'%s", idx, vp.name, meta["title"], sched_info)
+        return
+
+    from playwright.sync_api import sync_playwright
+
+    profile_dir = Path(channel_cfg["profile_dir"]).expanduser()
+    browser_channel = config.get("browser_channel", "chrome")
+    headless = resolve_headless(config, channel_cfg, default=True)
+    preview = PreviewSession(
+        bot="yt",
+        profile_id=channel_id,
+        label=str(channel_cfg.get("name", channel_id)),
+        headless=headless,
+    )
+
+    with sync_playwright() as p:
+        context = launch_profile_context(p, profile_dir, browser_channel, headless=headless)
+        page = context.pages[0] if context.pages else context.new_page()
+        preview.attach_page(page)
+        preview.capture(page, status="running", message="YouTube viral uploader ready.", force=True)
+        studio_home_url = "https://studio.youtube.com"
+        try:
+            for idx, item in enumerate(items):
+                if idx > 0 and idx % 5 == 0:
+                    try:
+                        new_page = context.new_page()
+                        page.close()
+                        page = new_page
+                        preview.attach_page(page)
+                    except Exception:
+                        pass
+                vp = Path(str(item["path"]))
+                preview.update(status="running", message=f"Viral upload ({idx + 1}/{len(items)}): {vp.name}")
+                meta, thumb = resolve_metadata(vp, channel_cfg)
+                mode = str(item.get("mode", "publish_now")).lower()
+                pub_str = str(item.get("publish_at") or "").strip()
+                pub_dt: datetime | None = None
+                if mode == "schedule" and pub_str:
+                    pub_dt = datetime.strptime(pub_str, "%Y-%m-%d %H:%M")
+                    meta["visibility"] = "schedule"
+                else:
+                    meta["visibility"] = "public"
+
+                try:
+                    studio_home_url = upload_single_video(
+                        page,
+                        channel_id,
+                        vp,
+                        meta,
+                        thumb,
+                        logger,
+                        publish_dt=pub_dt,
+                        channel_cfg=channel_cfg,
+                        studio_home_url=studio_home_url,
+                        preview=preview,
+                    )
+                    log_meta = dict(meta)
+                    log_meta["visibility"] = (
+                        f"viral ({pub_dt.strftime('%Y-%m-%d %H:%M')})" if pub_dt else "public (viral)"
+                    )
+                    record_upload(channel_id, vp, log_meta)
+                    _cleanup_viral_file(
+                        vp, thumb, channel_cfg, logger, channel_id, manifest_id, shared_targets
+                    )
+                except Exception as exc:
+                    shot = LOG_DIR / f"error_{channel_id}_viral_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+                    try:
+                        page.screenshot(path=str(shot))
+                    except Exception:
+                        shot = None
+                    logger.error("[%s] Viral upload failed on %s: %s (screenshot: %s)", channel_id, vp.name, exc, shot)
+                    preview.finish(status="error", message=f"Viral error: {str(exc)[:180]}", page=page)
+                    notify_macos(f"YouTube: {channel_cfg.get('name', channel_id)}", f"Viral upload failed: {vp.name}")
+                    raise
+            preview.finish(status="done", message=f"Finished — {len(items)} viral upload(s) done.", page=page)
+            notify_macos(f"YouTube: {channel_cfg.get('name', channel_id)}", f"Done! {len(items)} viral video(s) uploaded.")
+        finally:
+            context.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Multi-channel YouTube Studio Playwright uploader.")
     action = parser.add_mutually_exclusive_group(required=True)
@@ -1038,6 +1387,8 @@ def main() -> int:
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--channel", help="Channel ID from channels.json (e.g., channel_1)")
     target.add_argument("--all", action="store_true", help="Run for all channels in channels.json")
+    parser.add_argument("--video-folder", "--path", dest="video_folder", help="Override target video folder path for this run")
+    parser.add_argument("--viral-manifest", dest="viral_manifest", help="Path to a viral upload manifest JSON")
 
     args = parser.parse_args()
     logger = setup_logging()
@@ -1059,16 +1410,27 @@ def main() -> int:
         else:
             raise ValueError("Specify --channel <id> or --all.")
 
+        if args.video_folder:
+            override_folder = str(Path(args.video_folder).expanduser())
+            for cid in selected:
+                config["channels"][cid]["video_folder"] = override_folder
+
         if args.login:
             if len(selected) != 1:
                 raise ValueError("Use --login with a single --channel <id> at a time.")
             login_channel(selected[0], config, logger)
         elif args.dry_run:
             for cid in selected:
-                run_channel(cid, config, logger, dry_run=True)
+                if args.viral_manifest:
+                    run_viral_manifest(cid, config, Path(args.viral_manifest).expanduser(), logger, dry_run=True)
+                else:
+                    run_channel(cid, config, logger, dry_run=True)
         elif args.run_now:
             for cid in selected:
-                run_channel(cid, config, logger, dry_run=False)
+                if args.viral_manifest:
+                    run_viral_manifest(cid, config, Path(args.viral_manifest).expanduser(), logger, dry_run=False)
+                else:
+                    run_channel(cid, config, logger, dry_run=False)
         elif args.install_schedule:
             install_schedules(selected, config, logger)
         elif args.uninstall_schedule:

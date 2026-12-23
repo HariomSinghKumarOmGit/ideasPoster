@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import contextmanager
 from datetime import datetime
@@ -41,6 +42,14 @@ PROFILES_DIR = BASE_DIR / "profiles"
 LOG_DIR = BASE_DIR / "logs"
 
 DEFAULT_YT_DLP = shutil.which("yt-dlp") or "/opt/homebrew/bin/yt-dlp"
+MYCLIPER_COOKIES_PATH = BASE_DIR.parent.parent / "mycliper" / "cookies.txt"
+
+
+def _get_yt_dlp_cookie_args() -> list[str]:
+    """Return --cookies args when mycliper/cookies.txt exists and is non-empty."""
+    if MYCLIPER_COOKIES_PATH.exists() and MYCLIPER_COOKIES_PATH.stat().st_size > 20:
+        return ["--cookies", str(MYCLIPER_COOKIES_PATH)]
+    return []
 
 TIER_ORDER = {
     "top_notch": 1,
@@ -81,7 +90,12 @@ def ensure_default_config() -> dict[str, Any]:
             "profiles": {},
         }
     for pid, pcfg in cfg.get("profiles", {}).items():
-        pdir = Path(pcfg.get("profile_dir") or (PROFILES_DIR / pid)).expanduser()
+        raw_dir = pcfg.get("profile_dir")
+        local_default = PROFILES_DIR / pid
+        if raw_dir and "/Desktop/costome thumbnial/" in str(raw_dir) and not Path(raw_dir).expanduser().exists():
+            pdir = local_default
+        else:
+            pdir = Path(raw_dir or local_default).expanduser()
         pdir.mkdir(parents=True, exist_ok=True)
         pcfg["profile_dir"] = str(pdir)
     return cfg
@@ -96,7 +110,7 @@ def save_idea_config(config: dict[str, Any]) -> None:
     """Persist idea_profiles.json safely."""
     tmp = IDEA_CONFIG_PATH.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8") as f:
-        json.dump(config, f, indent=2)
+        json.dump(config, f, indent=2, ensure_ascii=False)
     tmp.replace(IDEA_CONFIG_PATH)
 
 
@@ -193,19 +207,27 @@ def parse_duration_text(text: str) -> int | None:
 
 
 def extract_video_id(url_or_href: str) -> str | None:
-    """Extract 11-char YouTube video ID from watch URL or path."""
-    if not url_or_href:
+    """Extract 11-char YouTube video ID from watch URL, short/live path, or bare ID."""
+    text = (url_or_href or "").strip()
+    if not text:
         return None
-    m = re.search(r"[?&]v=([A-Za-z0-9_-]{11})", url_or_href)
-    if m:
-        return m.group(1)
-    m2 = re.search(r"youtu\.be/([A-Za-z0-9_-]{11})", url_or_href)
-    return m2.group(1) if m2 else None
+    if re.fullmatch(r"[A-Za-z0-9_-]{11}", text):
+        return text
+    for pattern in (
+        r"[?&]v=([A-Za-z0-9_-]{11})",
+        r"youtu\.be/([A-Za-z0-9_-]{11})",
+        r"youtube\.com/(?:shorts|live|embed|v)/([A-Za-z0-9_-]{11})",
+    ):
+        m = re.search(pattern, text)
+        if m:
+            return m.group(1)
+    return None
 
 
 def classify_tier(duration_seconds: int, min_duration_minutes: int) -> dict[str, Any] | None:
     """Classify video duration into priority tiers, or None if below minimum."""
-    if duration_seconds < max(1, int(min_duration_minutes)) * 60:
+    min_mins = int(min_duration_minutes)
+    if min_mins > 0 and duration_seconds < min_mins * 60:
         return None
     if duration_seconds >= 36000:  # 10+ hours
         return {
@@ -411,6 +433,15 @@ def pick_best_caption_track(info: dict[str, Any]) -> tuple[str | None, dict[str,
                 )
                 if chosen and chosen.get("url"):
                     return key, chosen
+        # Final fallback: any available caption track in this pool (excluding live_chat)
+        for key, tracks in pool.items():
+            if key == "live_chat" or not tracks:
+                continue
+            chosen = next((t for t in tracks if t.get("ext") == "json3"), None) or next(
+                (t for t in tracks if t.get("ext") == "vtt"), None
+            )
+            if chosen and chosen.get("url"):
+                return key, chosen
     return None, None
 
 
@@ -499,15 +530,15 @@ def fetch_transcript_from_track(track_info: dict[str, Any] | None) -> tuple[str,
         return "", 0
     url = track_info["url"]
     ext = track_info.get("ext", "")
-    for attempt in range(2):
+    for attempt in range(4):
         try:
             resp = requests.get(
                 url,
                 headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"},
-                timeout=20,
+                timeout=25,
             )
-            if resp.status_code == 429 and attempt == 0:
-                time.sleep(1.5)
+            if resp.status_code == 429 and attempt < 3:
+                time.sleep(2.0 * (attempt + 1))
                 continue
             if resp.status_code != 200 or not resp.text.strip():
                 return "", 0
@@ -515,9 +546,53 @@ def fetch_transcript_from_track(track_info: dict[str, Any] | None) -> tuple[str,
                 return parse_json3_transcript(resp.json())
             return parse_vtt_transcript(resp.text)
         except Exception:
-            if attempt == 0:
-                time.sleep(0.8)
+            if attempt < 3:
+                time.sleep(1.0 * (attempt + 1))
     return "", 0
+
+
+def _fetch_transcript_via_ytdlp_subs(url: str, yt_dlp_path: str) -> tuple[str, str, int]:
+    """Fallback: use yt-dlp --write-subs --write-auto-subs to fetch captions when direct URL fails."""
+    with tempfile.TemporaryDirectory(prefix="yt_subs_") as tmpdir:
+        out_tpl = str(Path(tmpdir) / "%(id)s.%(ext)s")
+        cmd = [
+            yt_dlp_path,
+            "--skip-download",
+            "--no-warnings",
+            "--no-playlist",
+            "--write-subs",
+            "--write-auto-subs",
+            "--sub-langs",
+            "en.*,hi.*,en,hi,all",
+            "--sub-format",
+            "json3/vtt",
+            *_get_yt_dlp_cookie_args(),
+            "-o",
+            out_tpl,
+            url,
+        ]
+        try:
+            subprocess.run(cmd, capture_output=True, text=True, timeout=45, check=False)
+        except Exception:
+            return "", "", 0
+
+        files = sorted(Path(tmpdir).glob("*.json3")) + sorted(Path(tmpdir).glob("*.vtt"))
+        for fpath in files:
+            try:
+                raw = fpath.read_text(encoding="utf-8", errors="ignore")
+                if not raw.strip():
+                    continue
+                if fpath.suffix == ".json3":
+                    txt, cnt = parse_json3_transcript(json.loads(raw))
+                else:
+                    txt, cnt = parse_vtt_transcript(raw)
+                if txt and cnt > 0:
+                    parts = fpath.stem.split(".")
+                    lang = parts[-1] if len(parts) > 1 else ""
+                    return txt, lang, cnt
+            except Exception:
+                continue
+    return "", "", 0
 
 
 def _dismiss_youtube_consent_if_present(page: Any) -> None:
@@ -692,10 +767,10 @@ def enrich_candidate(
     """Fetch full metadata, heatmap peaks, virality & transcript via yt-dlp."""
     url = candidate["url"]
     res = subprocess.run(
-        [yt_dlp_path, "--skip-download", "--no-warnings", "--no-playlist", "-J", url],
+        [yt_dlp_path, "--skip-download", "--no-warnings", "--no-playlist", *_get_yt_dlp_cookie_args(), "-J", url],
         capture_output=True,
         text=True,
-        timeout=35,
+        timeout=45,
         check=False,
     )
     if res.returncode != 0 or not res.stdout.strip():
@@ -723,6 +798,8 @@ def enrich_candidate(
         if track:
             transcript_text, transcript_lines = fetch_transcript_from_track(track)
             transcript_lang = lang_key or ""
+        if not transcript_text:
+            transcript_text, transcript_lang, transcript_lines = _fetch_transcript_via_ytdlp_subs(url, yt_dlp_path)
 
     view_count = int(info.get("view_count") or 0)
     sub_count = info.get("channel_follower_count")
@@ -940,6 +1017,101 @@ def set_item_status(profile_id: str, video_id: str, action: str) -> dict[str, An
         return {"ok": True, "action": action, "video_id": video_id}
 
 
+def extract_and_approve_url(profile_id: str, url_or_id: str) -> dict[str, Any]:
+    """Extract full metadata, heatmap & transcript for a YouTube URL and add directly to Approved Safe."""
+    vid = extract_video_id(url_or_id)
+    if not vid:
+        raise ValueError("Invalid YouTube link or video ID.")
+
+    cfg = load_idea_config()
+    if profile_id not in cfg.get("profiles", {}):
+        raise KeyError(f"Unknown idea profile '{profile_id}'")
+
+    yt_dlp_path = str(cfg.get("yt_dlp_path") or DEFAULT_YT_DLP)
+    candidate = {
+        "video_id": vid,
+        "url": f"https://www.youtube.com/watch?v={vid}",
+        "sources": ["manual_extract"],
+    }
+    enriched = enrich_candidate(
+        candidate,
+        min_duration_minutes=0,
+        fetch_transcripts=True,
+        yt_dlp_path=yt_dlp_path,
+    )
+    if enriched is None:
+        raise RuntimeError("Could not extract video metadata (video may be unavailable, private, or a live stream).")
+
+    enriched["status"] = "approved"
+    enriched["approved_at"] = datetime.now().isoformat(timespec="seconds")
+
+    with _data_lock(profile_id):
+        path = _data_path(profile_id)
+        data = _default_profile_data()
+        if path.exists():
+            with path.open("r", encoding="utf-8") as f:
+                data = json.load(f)
+        items = data.setdefault("items", {})
+        dismissed = data.setdefault("dismissed_ids", [])
+        if vid in dismissed:
+            dismissed.remove(vid)
+        items[vid] = enriched
+        _write_profile_data_unlocked(profile_id, data)
+
+    return {"ok": True, "item": enriched}
+
+
+def search_youtube_videos(query: str, max_results: int = 8) -> list[dict[str, Any]]:
+    """Search YouTube via yt-dlp without opening a browser and return lightweight result cards."""
+    clean_query = (query or "").strip()
+    if not clean_query:
+        return []
+    cfg = load_idea_config()
+    yt_dlp_path = str(cfg.get("yt_dlp_path") or DEFAULT_YT_DLP)
+    limit = max(1, min(15, int(max_results)))
+    res = subprocess.run(
+        [
+            yt_dlp_path,
+            "--flat-playlist",
+            "--dump-single-json",
+            "--no-warnings",
+            f"ytsearch{limit}:{clean_query}",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    if res.returncode != 0 or not res.stdout.strip():
+        return []
+    try:
+        payload = json.loads(res.stdout)
+    except Exception:
+        return []
+
+    results: list[dict[str, Any]] = []
+    for entry in payload.get("entries") or []:
+        if not isinstance(entry, dict):
+            continue
+        vid = str(entry.get("id") or "").strip()
+        if not vid or entry.get("live_status") == "is_live":
+            continue
+        dur_sec = int(entry.get("duration") or 0)
+        results.append(
+            {
+                "video_id": vid,
+                "url": f"https://www.youtube.com/watch?v={vid}",
+                "title": str(entry.get("title") or "Untitled Video"),
+                "channel": str(entry.get("channel") or entry.get("uploader") or "Unknown Channel"),
+                "duration_seconds": dur_sec,
+                "duration_label": format_duration_human(dur_sec) if dur_sec > 0 else "Unknown",
+                "view_count": int(entry.get("view_count") or 0),
+                "thumbnail": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+            }
+        )
+    return results
+
+
 def clear_profile_items(profile_id: str, scope: str) -> dict[str, Any]:
     """
     Clear scraped video data safely without ever touching the Chrome profile directory.
@@ -999,10 +1171,10 @@ def get_item_transcript(profile_id: str, video_id: str) -> dict[str, Any]:
     cfg = load_idea_config()
     yt_dlp_path = str(cfg.get("yt_dlp_path") or DEFAULT_YT_DLP)
     res = subprocess.run(
-        [yt_dlp_path, "--skip-download", "--no-warnings", "--no-playlist", "-J", item["url"]],
+        [yt_dlp_path, "--skip-download", "--no-warnings", "--no-playlist", *_get_yt_dlp_cookie_args(), "-J", item["url"]],
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=45,
         check=False,
     )
     text = ""
@@ -1017,6 +1189,8 @@ def get_item_transcript(profile_id: str, video_id: str) -> dict[str, Any]:
                 lang = lang_key or ""
         except Exception:
             pass
+    if not text:
+        text, lang, lines = _fetch_transcript_via_ytdlp_subs(item["url"], yt_dlp_path)
 
     if text:
         with _data_lock(profile_id):
