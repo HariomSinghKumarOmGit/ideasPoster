@@ -81,3 +81,15 @@ Key settings in `channels.json`:
   ```
 
 > **Note:** If an upload step fails due to a YouTube Studio UI update or popup, a screenshot is saved in `logs/error_<channel>_<timestamp>.png` so you can see exactly what appeared.
+
+---
+
+## 4. GitHub Actions Download & Auto-Unzip Route (`fb8b393` onward)
+
+All **Run Pipeline / Auto Pilot / Headless Bot** launches in `pipeline_runner.py` (`launch_mycliper_ui()` and `headless_queue.py`) automatically use the `mycliper` GitHub Actions fast-internet route whenever `mycliper/.github_cloud_config.json` has `"use_cloud_backend": true`:
+1. `ensure_github_cloud_route()` logs `[CloudRoute] Active -> HariomSinghKumarOmGit/BulkClipper` and auto-syncs `mycliper/cookies.txt` to GitHub secret `YT_COOKIES_TXT` if changed (SHA-256 cached).
+2. `mycliper/yt_downloader.py` runs video, audio, and subtitle downloads on GitHub Actions (`cloud_download.yml`), fetches the ZIP artifact, and **auto-unzips** directly into `downloaded_videos/` before clipping and uploading continue normally.
+3. No UI changes required. Toggle `"use_cloud_backend"` to `false` in `mycliper/.github_cloud_config.json` anytime to revert to local downloading.
+
+- **Related `BulkClipper` (`mycliper`) commit range:** `c2caa3f` → `d98d670` → `dbbb9eb`
+- **This repo (`ideasPoster`) baseline before cloud route hook:** `fb8b393`

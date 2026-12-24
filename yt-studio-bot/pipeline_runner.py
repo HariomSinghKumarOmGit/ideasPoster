@@ -114,6 +114,49 @@ def _stream_subprocess(cmd: list[str], cwd: Path, logger: logging.Logger, prefix
     return proc.wait()
 
 
+def ensure_github_cloud_route(logger: logging.Logger | None = None) -> bool:
+    """
+    Ensures the GitHub Actions fast-internet download + auto-unzip route
+    configured in `mycliper/.github_cloud_config.json` is active and that
+    local `cookies.txt` is synced to GitHub secret `YT_COOKIES_TXT` before
+    any pipeline or auto-bot run launches MyCliper.
+    """
+    log = logger or setup_pipeline_logging()
+    cfg_path = MYCLIPER_DIR / ".github_cloud_config.json"
+    if not cfg_path.exists():
+        return False
+    try:
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        token = os.environ.get("GITHUB_TOKEN", "").strip() or str(cfg.get("github_token", "")).strip()
+        if not (cfg.get("use_cloud_backend", False) and token):
+            return False
+        repo = str(cfg.get("repo", "HariomSinghKumarOmGit/BulkClipper"))
+        log.info("[CloudRoute] Active -> %s (GitHub Actions download + auto-unzip)", repo)
+        py_bin = str(MYCLIPER_PYTHON) if MYCLIPER_PYTHON.exists() else sys.executable
+        res = subprocess.run(
+            [
+                py_bin,
+                "-c",
+                "import sys; from cloud_runner import sync_cookies_to_github; sys.exit(0 if sync_cookies_to_github(force=False) else 1)",
+            ],
+            cwd=str(MYCLIPER_DIR),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        out = (res.stdout or "").strip()
+        if out:
+            log.info("[CloudRoute] %s", out.splitlines()[-1])
+        if res.returncode != 0:
+            err = (res.stderr or "").strip()
+            log.warning("[CloudRoute] Cookie sync returned %d: %s", res.returncode, err or out)
+        return True
+    except Exception as exc:
+        log.warning("[CloudRoute] Warning checking cloud route: %s", exc)
+        return False
+
+
 def launch_mycliper_ui(
     profile_id: str = "",
     ask_adjust: bool = True,
@@ -143,6 +186,7 @@ def launch_mycliper_ui(
         cmd.append("--skip-upload")
     if install_schedule:
         cmd.append("--install-schedule")
+    ensure_github_cloud_route()
     return subprocess.Popen(
         cmd,
         cwd=str(MYCLIPER_DIR),
@@ -293,6 +337,7 @@ def run_channel_pipeline(
             log.info("[%s] MyCliper UI launched! Waiting for user adjustment/run inside MyCliper.", profile_id)
         return {"ok": True, "launched_ui": True, "auto_pilot": auto_pilot, "queued": len(pending_clip_items), "uploaded_targets": []}
 
+    ensure_github_cloud_route(log)
     log.info("[%s] Step 2/3: Running Headless MyCliper -> %s (%d video(s))...", profile_id, sync_info["output_folder"], len(pending_clip_items))
 
     py_bin = str(MYCLIPER_PYTHON) if MYCLIPER_PYTHON.exists() else sys.executable
