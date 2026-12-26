@@ -10,7 +10,14 @@ if lsof -i :8765 -sTCP:LISTEN >/dev/null 2>&1; then
   exit 0
 fi
 
-nohup /opt/anaconda3/bin/python3 "$SCRIPT_DIR/ui_server.py" --no-browser > "$SCRIPT_DIR/logs/ui_server.log" 2>&1 < /dev/null &
+PY="$SCRIPT_DIR/.venv/bin/python3"
+if [ ! -x "$PY" ]; then
+  echo "Error: Virtual environment missing at $PY"
+  echo "Create it with: /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 -m venv \"$SCRIPT_DIR/.venv\" && \"$PY\" -m pip install -r \"$SCRIPT_DIR/requirements.txt\""
+  exit 1
+fi
+
+nohup "$PY" "$SCRIPT_DIR/ui_server.py" --no-browser > "$SCRIPT_DIR/logs/ui_server.log" 2>&1 < /dev/null &
 
 for i in $(seq 1 25); do
   if lsof -i :8765 -sTCP:LISTEN >/dev/null 2>&1; then
